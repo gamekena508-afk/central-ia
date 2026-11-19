@@ -8,6 +8,12 @@
 !/scripts/gerar_audio.py
 !/scripts/preparar_auditoria_celia_v2.py
 !/scripts/curadoria_celia_v2.py
+!/scripts/calibrar_locutor_celia_v2.py
+!/scripts/gerar_dataset_celia_v2_qwen.py
+!/scripts/piper_monotonic_win.py
+!/scripts/piper_train_native_win.py
+!/scripts/treinar_piper_celia_v2_automatico.py
+!/scripts/smoke_piper_celia_v2.py
 .env
 .env.*
 *.local
