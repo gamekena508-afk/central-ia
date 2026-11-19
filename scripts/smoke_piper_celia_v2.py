@@ -22,7 +22,7 @@ def main():
     samples=[]
     known=set()
     for rec in rows:
-        if rec.get("status")!="auto_approved" or rec.get("text_sha256") in known:
+        if rec.get("status") not in ("auto_approved", "qa_pass") or rec.get("text_sha256") in known:
             continue
         known.add(rec["text_sha256"])
         samples.append(rec)
@@ -58,6 +58,7 @@ def main():
         "--model.warmstart_ckpt",str(CKPT),
         "--model.mos_metric","none",
         "--trainer.fast_dev_run","true",
+        "--trainer.accumulate_grad_batches","1",
         "--trainer.accelerator","cpu",
         "--trainer.devices","1",
         "--trainer.precision","32-true",

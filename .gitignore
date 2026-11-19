@@ -14,6 +14,9 @@
 !/scripts/piper_train_native_win.py
 !/scripts/treinar_piper_celia_v2_automatico.py
 !/scripts/smoke_piper_celia_v2.py
+!/scripts/gerar_dataset_celia_v2_omni.py
+!/scripts/treinar_piper_celia_v2_omni.py
+!/scripts/smoke_piper_celia_v2_omni.py
 .env
 .env.*
 *.local

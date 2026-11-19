@@ -190,7 +190,7 @@ def run_train():
        "--trainer.accelerator","gpu",
        "--trainer.devices","1",
        "--trainer.precision","16-mixed",
-       "--trainer.accumulate_grad_batches","4",
+       "--trainer.accumulate_grad_batches","1",
        "--trainer.default_root_dir",str(experiment),
        "--trainer.enable_progress_bar","false",
        "--trainer.log_every_n_steps","10",

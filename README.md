@@ -1,28 +1,35 @@
 # Central IA
 
-## Célia V2 — geração e treinamento N0 automático (iniciado em 19/11/2026)
+## Execução vigente — OmniVoice oficial V2 → Piper Hi-Fi 92 (19/11/2026)
 
-**Processos iniciados na máquina:** gerador Qwen3-TTS-12Hz-0.6B-Base (Apache-2.0, português, clonagem da referência Célia V2) e coordenador do fine-tuning Piper. O gerador percorre **exclusivamente roteiros dos 907 textos históricos**; a fila primária contém até 450, buscando 300 aprovados automáticos. Ele grava WAV PCM, hashes, origem, WER do Tagarela, escore de locutor Resemblyzer e razões de rejeição em `data/experimentos/datasets/celia/piper-expressivo-v1-v2/auto-qwen/` e `.../candidates/`.
+**Ativo neste PC:** `scripts/gerar_dataset_celia_v2_omni.py --limit 450 --target 300` usa **somente os roteiros já existentes** e o modelo local `k2-fsa/OmniVoice` com referência `celia-oficial-v2.wav` (SHA-256 fixo). A geração salva WAVs PCM 24 kHz, hashes e QA em `data/experimentos/datasets/celia/piper-expressivo-v1-v2/auto-omni/`. O avaliador verifica **WER Tagarela PT-BR <= 0,15**, cosseno de speaker **>= 0,7331**, duração e clipping. O limiar vem de um pequeno benchmark de 10 falas V2 e 10 falas de outra voz; é um filtro preliminar, não uma aprovação humana.
+
+**Coordenador ativo:** `scripts/treinar_piper_celia_v2_omni.py`, **separado do Qwen**, exige ao menos 150 WAVs OmniVoice em QA_PASS e 540 segundos úteis, espera a geração terminar, converte para 22050 Hz mono, separa test set por roteiro e executa N0 privado a partir do checkpoint **Hi-Fi TTS 92 Medium (.ckpt)**, batch 2, 12 épocas. Corrigido o erro de otimização manual do Lightning: `accumulate_grad_batches=1`. O modelo de produção **não será alterado automaticamente**.
+
+**Evidência de funcionamento:** piloto OmniVoice V2 com WER Tagarela 0,00 e cosseno Resemblyzer 0,87061; teste do Piper com 10 WAVs OmniVoice de verdade e 1 batch em CPU **concluiu** (`scripts/smoke_piper_celia_v2_omni.py`), recuperando 784 parâmetros do Hi-Fi 92. Isso prova que o pipeline pode executar um batch, mas **não** representa treino final pronto. Em execução: `auto-omni/state.json` e `auto-omni/auto-training-state.json`. Quando começar o treino GPU: `auto-omni/n0-experimental/training/train.log`.
+
+**Escopo:** uso privado experimental; o N0 aprende primeiro dicção e identidade V2. Emoções e eventos E/S continuam para curadoria posterior, nunca declarar que uma tag foi aprendida só porque o WAV existe. A avaliação humana e a verificação de direitos continuam antes de publicação/monetização. Não baixa o dataset inglês Hi-Fi inteiro nem mistura amostras Qwen com OmniVoice. Se o PC dormir/desligar, os processos deixam de avançar.
+
+## Histórico anterior — Qwen3-TTS (geração concluída; treino não concluído)
+
+**Processos anteriores, encerrados:** o gerador Qwen3-TTS-12Hz-0.6B-Base produziu 300 WAVs de QA automático. O coordenador anterior tentou iniciar o N0, mas parou na validação do Lightning porque `accumulate_grad_batches=4` era incompatível com a otimização manual. Esse acervo fica preservado em pasta separada e **não é usado no treino OmniVoice atual**. O gerador percorre **exclusivamente roteiros dos 907 textos históricos**; a fila primária contém até 450, buscando 300 aprovados automáticos. Ele grava WAV PCM, hashes, origem, WER do Tagarela, escore de locutor Resemblyzer e razões de rejeição em `data/experimentos/datasets/celia/piper-expressivo-v1-v2/auto-qwen/` e `.../candidates/`.
 
 **Curadoria automática provisória:** WER <= 0,15; cosseno de speaker >= **0,7331** (calibrado em 10 áudios OmniVoice V2 e 10 exemplos Amy, com 9/10 positivos e 0/10 negativos); WAV de 1 a 18 s, sem clipping relevante. A amostra `omni-04` foi um outlier — esse limiar **NÃO representa percentagem de identidade nem substitui audição humana**. As tags emocionais continuam pendentes de verificação acústica: N0 é **neutro**, não ensinar eventos ainda.
 
-**Treinador Piper:** `scripts/treinar_piper_celia_v2_automatico.py` fica ativo no Windows, impede suspensão durante a execução, aguarda encerrar a fila do gerador e exige **150 WAVs aprovados automaticamente / 9 minutos úteis** para montar um conjunto experimental isolado. Split por roteiro: 10% teste separado, restante treino/validação. Áudios são copiados/convertidos para mono 22.050 Hz sem alterar originais. Usa o checkpoint treinável `Hi-Fi TTS 92 Medium .ckpt`, `warmstart_ckpt`, fonemizador `pt-br`, RTX 3060, batch 2, 12 epochs, checkpoints e log sob `auto-qwen/n0-experimental/training/`. O script de treinamento nativo Windows usa `piper-env` e alinhamento Numba para evitar dependência de MSVC/Cython no Windows.
+**Treinador Piper anterior:** `scripts/treinar_piper_celia_v2_automatico.py` foi executado e encerrou por erro de configuração. Seu projeto previa impedir a suspensão enquanto aguardava o gerador e exige **150 WAVs aprovados automaticamente / 9 minutos úteis** para montar um conjunto experimental isolado. Split por roteiro: 10% teste separado, restante treino/validação. Áudios são copiados/convertidos para mono 22.050 Hz sem alterar originais. Usa o checkpoint treinável `Hi-Fi TTS 92 Medium .ckpt`, `warmstart_ckpt`, fonemizador `pt-br`, RTX 3060, batch 2, 12 epochs, checkpoints e log sob `auto-qwen/n0-experimental/training/`. O script de treinamento nativo Windows usa `piper-env` e alinhamento Numba para evitar dependência de MSVC/Cython no Windows.
 
 **Teste real do treinador concluído:** `scripts/smoke_piper_celia_v2.py` executou **1 batch de fit em CPU**, com 10 WAVs gerados e `fast_dev_run=true`; Piper informou **784 parâmetros recuperados do Hi-Fi 92** e terminou sem exceções. O teste não cria checkpoint final. **O ciclo N0 de GPU só começará quando o dataset estiver pronto; não afirmar que já está treinando.**
 
-**Uso e direitos:** Qwen3-TTS Base tem pesos Apache-2.0; OmniVoice e XTTS são pesos não comerciais, por isso não são geradores desta nova coleção. O projeto marca esta linhagem como **experimento privado**, pois a cadeia de direitos do arquivo de referência precisa ser confirmada antes de uso monetizado. Avaliação humana e validação comercial continuam necessárias para promover um modelo à produção. Nenhum canal Discord/Minecraft/live foi alterado.
+**Uso e direitos:** Qwen3-TTS Base foi usado apenas no histórico anterior (pesos Apache-2.0). O **OmniVoice oficial é o professor do corpus atual**, estritamente para experimento local não comercial; a restrição dos pesos não bloqueia este teste privado. O projeto marca esta linhagem como **experimento privado**, pois a cadeia de direitos do arquivo de referência precisa ser confirmada antes de uso monetizado. Avaliação humana e validação comercial continuam necessárias para promover um modelo à produção. Nenhum canal Discord/Minecraft/live foi alterado.
 
-**Acompanhamento sem terminal:**
+**Arquivos do histórico Qwen (não confundir com execução atual):**
 - `auto-qwen/state.json` — estado da geração, progresso, erros e número de aprovados;
 - `auto-qwen/auto-training-state.json` — fila, progresso e estado de treinamento;
 - `auto-qwen/n0-experimental/training/train.log` — log do trainer após iniciar;
 - `auto-qwen/smoke-piper/run.log` — resultado do teste CPU.
 Todos os caminhos são relativos a `data/experimentos/datasets/celia/piper-expressivo-v1-v2/`.
 
-**Retomada**, se a máquina desligar ou um processo falhar (não executar em duplicidade):
-`ambientes/celia-omni-win/Scripts/python.exe -u scripts/gerar_dataset_celia_v2_qwen.py --limit 450 --target-approved 300`
-e
-`ambientes/celia-omni-win/Scripts/python.exe -X utf8 -u scripts/treinar_piper_celia_v2_automatico.py`.
+**Não retomar automaticamente o experimento Qwen.** Para retomar o ciclo OmniVoice (somente após verificar que não há processo duplicado): `ambientes/celia-omni-win/Scripts/python.exe -X utf8 -u scripts/gerar_dataset_celia_v2_omni.py --limit 450 --target 300` e `ambientes/celia-omni-win/Scripts/python.exe -X utf8 -u scripts/treinar_piper_celia_v2_omni.py`.
 
 ## Curadoria Célia V2 — implementação local (19/11/2026)
 
