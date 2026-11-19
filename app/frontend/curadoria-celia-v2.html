@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f8fafc">
+<title>Central IA — Curadoria de Voz Célia V2</title>
+<style>
+:root{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;color:#111827;background:#f8fafc}
+*{box-sizing:border-box}body{margin:0;min-height:100vh}button,input,select,textarea{font:inherit}
+button{cursor:pointer}a{color:inherit;text-decoration:none}.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.sidebar{background:#fff;border-right:1px solid #e5e7eb;padding:26px 18px;display:flex;flex-direction:column;gap:30px}
+.brand{display:flex;align-items:center;gap:12px;padding:0 10px}.symbol{display:grid;place-items:center;width:38px;height:38px;background:#162e4d;border-radius:12px;color:white;font-weight:800;font-size:19px}
+.brand b{font-size:14px;display:block;letter-spacing:.02em}.brand span{display:block;font-size:11px;color:#64748b;margin-top:2px}
+.side-label{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#94a3b8;font-weight:750;padding:0 12px;margin-bottom:10px}
+.menu{display:grid;gap:5px}.menu button{padding:12px 14px;text-align:left;border:1px solid transparent;border-radius:9px;background:none;color:#475569;font-size:13px;font-weight:650;display:flex;gap:10px;align-items:center;justify-content:space-between;transition:.12s}
+.menu button:hover{background:#f8fafc}.menu button.current{color:#122744;background:#eef4fb;border-color:#e3edf8}
+.menu small{color:#64748b;font-size:11px;font-variant-numeric:tabular-nums}
+.side-note{margin-top:auto;border:1px solid #e2e8f0;border-radius:12px;padding:14px;background:#f8fafc;font-size:12px;line-height:1.6;color:#64748b}
+.side-note b{color:#334155;display:block;margin-bottom:4px}
+.main{min-width:0;padding:30px clamp(16px,2.8vw,44px) 34px;max-width:1800px;width:100%;margin:0 auto}
+.header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:25px}
+.eyebrow{color:#64748b;font-size:12px;font-weight:750;letter-spacing:.1em;text-transform:uppercase}
+h1{font-size:clamp(24px,2.4vw,31px);letter-spacing:-.035em;margin:8px 0 7px}
+.sub{font-size:13px;line-height:1.55;color:#64748b;margin:0;max-width:720px}
+.status{border-radius:999px;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;padding:7px 11px;font-size:11px;font-weight:750;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:23px}
+.metric{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:17px 18px}
+.metric label{display:block;color:#64748b;font-size:12px;font-weight:600}.metric strong{font-size:26px;display:block;letter-spacing:-.05em;margin-top:6px;font-variant-numeric:tabular-nums}
+.metric em{display:block;color:#94a3b8;font-style:normal;font-size:11px;margin-top:4px}
+.workspace{display:grid;grid-template-columns:minmax(330px,1.06fr) minmax(350px,1fr);gap:16px;align-items:start}
+.panel{background:#fff;border:1px solid #e5e7eb;border-radius:14px;min-width:0;overflow:hidden}
+.panel-heading{padding:20px 20px 15px;border-bottom:1px solid #edf0f4}.panel-heading h2{margin:0;font-size:16px;letter-spacing:-.015em}
+.panel-heading p{font-size:12px;margin:5px 0 0;color:#64748b;line-height:1.5}
+.toolbar{display:flex;gap:9px;padding:14px 17px;border-bottom:1px solid #f1f5f9}
+input[type="search"],select,textarea{width:100%;background:#fff;border:1px solid #dbe1e9;border-radius:9px;color:#0f172a;outline:0;transition:.1s}
+input[type="search"]:focus,select:focus,textarea:focus{border-color:#6b98c8;box-shadow:0 0 0 3px #e8f1fa}
+input[type="search"]{min-width:100px;padding:10px 12px;font-size:13px;flex:1}
+select{padding:10px 9px;font-size:12px;max-width:145px}
+.records{display:grid;align-content:start;min-height:340px;max-height:min(62vh,720px);overflow:auto}
+.record{border:0;background:#fff;border-bottom:1px solid #f1f5f9;width:100%;padding:16px 18px;text-align:left;display:block}
+.record:last-child{border-bottom:0}.record:hover{background:#f8fafc}.record.active{background:#f1f6fc;box-shadow:inset 3px 0 0 #315e9b}
+.record-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.record-id{font-size:11px;font-weight:800;color:#64748b;letter-spacing:.02em}
+.pill{border-radius:6px;padding:4px 7px;background:#f1f5f9;color:#526176;font-size:10px;font-weight:700}
+.pill.approved{background:#ecfdf5;color:#047857}.pill.review{background:#eff6ff;color:#1d4ed8}.pill.rejected{background:#fef2f2;color:#b91c1c}.pill.regenerate{background:#fffbeb;color:#92400e}
+.record-text{font-size:13px;line-height:1.5;color:#334155;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.record-extra{font-size:11px;color:#94a3b8;margin-top:7px}
+.pagination{padding:13px 17px;border-top:1px solid #eef2f6;display:flex;justify-content:space-between;align-items:center;color:#64748b;font-size:12px;gap:10px}
+.pagination nav{display:flex;gap:6px}
+.btn{background:#fff;color:#334155;border:1px solid #d8e0ea;border-radius:9px;padding:9px 13px;font-size:12px;font-weight:700}
+.btn:hover:not(:disabled){background:#f1f5f9}.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:#193c65;color:#fff;border-color:#193c65}.btn.primary:hover:not(:disabled){background:#112e4c}
+.btn.full{width:100%}
+.detail{padding:20px}.detail h3{margin:0 0 9px;font-size:17px}.detail .id{font-size:11px;color:#94a3b8}
+.detail-text{padding:15px 16px;border-radius:10px;background:#f8fafc;border:1px solid #edf2f7;font-size:14px;color:#1e293b;line-height:1.6;margin:12px 0}
+.audio-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.audio-slot{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;min-width:0}
+.audio-slot strong{display:block;font-size:12px;margin-bottom:8px}.audio-slot span{font-size:11px;color:#64748b}
+audio{display:block;width:100%;max-width:100%;height:40px;margin-top:9px}
+.detail .section-label{font-size:12px;color:#475569;font-weight:750;margin:22px 0 9px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fields label{display:grid;gap:7px;font-size:11px;font-weight:750;color:#475569}
+.fields select{max-width:none;font-size:13px}
+.rating{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rating label{display:grid;gap:7px;font-size:11px;font-weight:750;color:#475569}
+.rating select{max-width:none;font-size:12px}
+textarea{resize:vertical;min-height:75px;padding:10px 12px;font-size:13px;line-height:1.5}
+.callout{border:1px solid #e2e8f0;background:#f8fafc;color:#475569;border-radius:10px;padding:12px 13px;font-size:12px;line-height:1.5}
+.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:14px}
+.actions button{padding:12px}
+.muted{color:#64748b;font-size:12px;line-height:1.55}
+.message{margin-top:12px;min-height:24px;font-size:12px}
+.message.error{color:#b91c1c}.message.ok{color:#047857}
+.empty{padding:46px 20px;text-align:center;color:#64748b;font-size:13px;line-height:1.6}
+footer{font-size:11px;color:#94a3b8;margin-top:22px}
+@media (max-width:1160px){.app{grid-template-columns:190px minmax(0,1fr)}.sidebar{padding:22px 10px}.workspace{grid-template-columns:minmax(0,1fr)}.records{min-height:200px;max-height:380px}}
+@media (max-width:760px){.app{display:block}.sidebar{padding:12px 16px 10px;border-right:0;border-bottom:1px solid #e5e7eb;gap:10px}
+.brand{padding:0 2px}.side-label,.side-note{display:none}.menu{display:flex;gap:6px;overflow-x:auto}
+.menu button{padding:9px 12px;white-space:nowrap;font-size:12px}.main{padding:22px 14px 26px}.header{display:block}.header .status{display:inline-block;margin-top:12px}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{padding:13px}.metric strong{font-size:22px}
+.workspace{gap:12px}.detail{padding:15px}.panel-heading{padding:16px}.records{max-height:320px}
+.audio-grid{grid-template-columns:1fr}.toolbar{padding:11px}.fields{gap:9px}}
+@media (max-width:400px){.toolbar{flex-direction:column}.toolbar select{max-width:none}.rating{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" aria-label="Navegação">
+    <div class="brand"><div class="symbol">C</div><div><b>Central IA</b><span>Laboratório de voz</span></div></div>
+    <div><div class="side-label">Curadoria da Célia</div><nav class="menu" id="tabs">
+      <button type="button" data-kind="script" class="current">Roteiros existentes <small id="count-script">—</small></button>
+      <button type="button" data-kind="benchmark">Voz V2 · benchmark <small id="count-benchmark">—</small></button>
+      <button type="button" data-kind="candidate">Novos candidatos <small id="count-candidate">—</small></button>
+    </nav></div>
+    <div class="side-note"><b>Proteção de dados ativa</b>O acervo antigo não é a voz V2. Aprovar um roteiro não aprova o áudio. Nenhum botão desta tela inicia treinamento ou altera a produção.</div>
+  </aside>
+  <main class="main">
+    <header class="header">
+      <div><div class="eyebrow">Célia Piper Expressivo V1 / Preparação</div><h1>Curadoria de voz · V2</h1>
+      <p class="sub">Compare dicção, semelhança e emoção com a identidade da Célia. As revisões ficam registradas na Central IA para os próximos ciclos.</p></div>
+      <span class="status" id="gate">Treinamento bloqueado</span>
+    </header>
+    <section class="stats" aria-label="Indicadores da auditoria">
+      <div class="metric"><label>Roteiros disponíveis</label><strong id="total-script">—</strong><em>Textos históricos deduplicados</em></div>
+      <div class="metric"><label>WAVs de referência V2</label><strong id="total-benchmark">—</strong><em>Benchmark, não treinamento</em></div>
+      <div class="metric"><label>Revisões realizadas</label><strong id="total-reviewed">—</strong><em>Decisões persistentes</em></div>
+      <div class="metric"><label>Candidatos de treino</label><strong id="total-candidate">—</strong><em>Aguardando amostras V2 válidas</em></div>
+    </section>
+    <div class="workspace">
+      <section class="panel" aria-label="Itens para revisar">
+        <div class="panel-heading"><h2 id="list-title">Roteiros existentes</h2><p id="list-sub">Selecione o texto que merece gerar uma fala V2.</p></div>
+        <div class="toolbar"><input id="search" type="search" placeholder="Buscar frase ou identificação..." aria-label="Buscar">
+          <select id="filter" aria-label="Filtrar revisões">
+            <option value="all">Todos os estados</option><option value="pending">Pendentes</option>
+            <option value="approved">Aprovados</option><option value="review">Revisar</option>
+            <option value="regenerate">Regenerar</option><option value="rejected">Rejeitados</option>
+          </select></div>
+        <div id="records" class="records" aria-live="polite"><div class="empty">Carregando auditoria…</div></div>
+        <div class="pagination"><span id="counter">—</span><nav><button class="btn" id="prev">Anterior</button><button class="btn" id="next">Próximo</button></nav></div>
+      </section>
+      <section class="panel" aria-label="Detalhes e decisão de curadoria">
+        <div class="panel-heading"><h2>Revisão técnica e humana</h2><p>As notas são avaliações humanas, não cálculos automáticos de semelhança.</p></div>
+        <div id="detail" class="detail"><div class="empty">Selecione um registro à esquerda para revisar.</div></div>
+      </section>
+    </div>
+    <footer>Central IA · Célia V2 · Auditoria preservada · Localhost · Nenhuma alteração no modelo em produção</footer>
+  </main>
+</div>
+<script>
+(function(){
+"use strict";
+var state = {kind:"script",offset:0,limit:25,total:0,selected:null,items:[],counts:{},request:0};
+function byId(id){return document.getElementById(id);}
+function el(tag,className,text){var node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
+function clean(node){while(node.firstChild)node.removeChild(node.firstChild);}
+function option(value,label){var o=document.createElement("option");o.value=value;o.textContent=label;return o;}
+function selection(values,current){var s=document.createElement("select");values.forEach(function(v){s.appendChild(option(v[0],v[1]));});s.value=current||values[0][0];return s;}
+function line(text,className){return el("p",className||"",text);}
+function fmtNum(n){return Number(n||0).toLocaleString("pt-BR");}
+function sourceLabel(kind){return kind==="script"?"Roteiros existentes":kind==="benchmark"?"Voz V2 · benchmark":"Candidatos de treino";}
+function currentStatus(record){return record.review ? record.review.status : "pending";}
+function badge(text){var b=el("span","pill "+text,text);return b;}
+function progressMessage(msg,error){
+ var out=byId("message");if(out){out.textContent=msg;out.className="message "+(error?"error":"ok");}
+}
+async function getJson(url,opt){var res=await fetch(url,opt||{});var j=await res.json();if(!res.ok)throw new Error(j.error||"Erro "+res.status);return j;}
+async function refreshStats(){
+ try {
+  var data=await getJson("/api/state");
+  state.counts=data.summary.counts;
+  ["script","benchmark","candidate"].forEach(function(k){
+   byId("count-"+k).textContent=fmtNum(state.counts[k]);
+  });
+  byId("total-script").textContent=fmtNum(state.counts.script);
+  byId("total-benchmark").textContent=fmtNum(state.counts.benchmark);
+  byId("total-candidate").textContent=fmtNum(state.counts.candidate);
+  var num=0;
+  Object.keys(data.summary.reviewed).forEach(function(k){Object.values(data.summary.reviewed[k]).forEach(function(n){num+=n;});});
+  byId("total-reviewed").textContent=fmtNum(num);
+  byId("gate").textContent=data.preflight.allowed?"Gate de dados liberado":"Treinamento bloqueado";
+ } catch(e){byId("gate").textContent="Falha de conexão";console.warn(e);}
+}
+async function loadItems(preferId){
+ var request=++state.request, query=new URLSearchParams({kind:state.kind,offset:String(state.offset),limit:String(state.limit),q:byId("search").value,status:byId("filter").value});
+ byId("records").replaceChildren(el("div","empty","Carregando…"));
+ try{
+  var data=await getJson("/api/items?"+query.toString());
+  if(request!==state.request)return;
+  state.items=data.items;state.total=data.total;renderRecords();
+  var wanted=state.items.find(function(x){return x.id===preferId;});
+  selectRecord(wanted||state.items[0]||null);
+ }catch(e){byId("records").replaceChildren(el("div","empty","Falha ao carregar: "+e.message));}
+}
+function renderRecords(){
+ byId("list-title").textContent=sourceLabel(state.kind);
+ byId("list-sub").textContent=state.kind==="script"?"Aprovação somente de TEXTO; áudios antigos não são V2."
+  :state.kind==="benchmark"?"23 WAVs V2 para avaliação. Reservados do treinamento.":"Amplitudes e origens verificadas antes do treino.";
+ var list=byId("records");clean(list);
+ state.items.forEach(function(item){
+  var button=el("button","record"+(state.selected&&state.selected.id===item.id?" active":""),undefined);button.type="button";
+  var top=el("div","record-top");top.appendChild(el("span","record-id",item.id));
+  top.appendChild(badge(currentStatus(item)));button.appendChild(top);
+  button.appendChild(line(item.text||"Sem transcrição","record-text"));
+  var desc = item.kind==="script" ? item.prosody+(item.flags&&item.flags.length?" · revisar texto":"")
+    : item.kind==="benchmark"?"WER "+(item.asr_wer==null?"—":item.asr_wer)+" · emoção não validada":"Áudio candidato V2";
+  button.appendChild(el("div","record-extra",desc));
+  button.addEventListener("click",function(){selectRecord(item);});
+  list.appendChild(button);
+ });
+ if(!state.items.length)list.appendChild(el("div","empty","Nenhum registro corresponde a este filtro."));
+ var low=state.total?state.offset+1:0,high=Math.min(state.total,state.offset+state.items.length);
+ byId("counter").textContent=fmtNum(low)+"–"+fmtNum(high)+" de "+fmtNum(state.total);
+ byId("prev").disabled=state.offset===0;
+ byId("next").disabled=high>=state.total;
+}
+function addAudio(parent,title,src,note){
+ var wrap=el("div","audio-slot");wrap.appendChild(el("strong","",title));wrap.appendChild(el("span","",note));
+ var audio=document.createElement("audio");audio.controls=true;audio.preload="none";audio.src=src;wrap.appendChild(audio);parent.appendChild(wrap);
+ audio.addEventListener("play",function(){document.querySelectorAll("audio").forEach(function(other){if(other!==audio)other.pause();});});
+}
+function labelInput(label,control){
+ var wrap=document.createElement("label");wrap.textContent=label;wrap.appendChild(control);return wrap;
+}
+function fieldset(title){return el("div","section-label",title);}
+function selectRecord(item){
+ state.selected=item;renderRecords();
+ var d=byId("detail");clean(d);
+ if(!item){d.appendChild(el("div","empty","Selecione um item para avaliar."));return;}
+ d.appendChild(el("div","id","REGISTRO "+item.id));
+ d.appendChild(el("h3","",sourceLabel(item.kind)));
+ d.appendChild(el("div","detail-text",item.text||"Transcrição ausente"));
+ if(item.kind==="benchmark"||item.kind==="candidate"){
+  var grid=el("div","audio-grid");
+  addAudio(grid,"Célia V2 · referência","/media/reference","Identidade vocal fixa");
+  addAudio(grid,item.kind==="benchmark"?"Áudio do benchmark":"Novo candidato",item.audio_url,"Compare o timbre e a dicção");
+  d.appendChild(grid);
+  if(item.asr_wer!==null&&item.asr_wer!==undefined){
+   d.appendChild(line("Tagarela: WER "+(item.asr_wer*100).toFixed(2)+"% · CER "+(item.asr_cer*100).toFixed(2)+"%. ASR não mede timbre.","muted"));
+  }else d.appendChild(line("WER/CER não medidos para este áudio; não confundir com similaridade vocal.","muted"));
+ } else {
+  d.appendChild(el("div","callout","Este registro é apenas um roteiro histórico. Sua aprovação não cria um WAV V2 nem libera o treinamento."));
+ }
+ if(item.kind==="benchmark"){
+  d.appendChild(el("div","callout","Reservado para benchmark: mesmo após aprovação de escuta, este áudio não será exportado como treino."));
+ }
+ var review=item.review||{};
+ d.appendChild(fieldset("Intenção vocal e eventos"));
+ var fields=el("div","fields");
+ var emotion = selection([["unknown","Não verificada"],["neutral","Neutra"],["question","Pergunta"],["happy","Feliz"],["surprised","Surpresa"],["sad","Triste"],["angry","Irritada"],["confused","Confusa"],["teasing","Provocação"],["tired","Cansaço"],["dissatisfied","Insatisfação"]],review.emotion||"unknown");
+ fields.appendChild(labelInput("Emoção",emotion));
+ var event=selection([["unknown","Não verificado"],["none","Sem evento"],["laugh","Risada"],["sigh","Suspiro"],["gasp","Inspiração súbita"],["groan","Resmungo"],["throat_clear","Pigarro"],["whisper","Sussurro"]],review.event||"unknown");
+ fields.appendChild(labelInput("Evento / estilo",event));d.appendChild(fields);
+ d.appendChild(fieldset("Escuta humana · nota de 1 a 5"));
+ var ratings=el("div","rating");
+ var ratingControls={};
+ [["similarity","Semelhança V2"],["diction","Dicção PT-BR"],["emotion","Emoção audível"]].forEach(function(pair){
+  var s=selection([["","Sem nota"],["1","1 · Ruim"],["2","2 · Fraco"],["3","3 · Regular"],["4","4 · Bom"],["5","5 · Excelente"]],
+   review.ratings&&review.ratings[pair[0]]!=null?String(review.ratings[pair[0]]):"");
+  if(item.kind==="script"){s.disabled=true;}
+  ratingControls[pair[0]]=s;ratings.appendChild(labelInput(pair[1],s));
+ });d.appendChild(ratings);
+ d.appendChild(fieldset("Observações"));
+ var notes=document.createElement("textarea");notes.maxLength=900;notes.placeholder="Pronúncia, timbre, cortes, prosódia, dúvida ou motivo da decisão...";notes.value=review.notes||"";
+ d.appendChild(notes);
+ d.appendChild(fieldset("Decisão de curadoria"));
+ var actions=el("div","actions");
+ [["approved","Aprovar"],["review","Revisar depois"],["regenerate","Marcar p/ regerar"],["rejected","Rejeitar"]].forEach(function(choice){
+  var b=el("button","btn "+(choice[0]==="approved"?"primary":""),choice[1]);b.type="button";
+  b.addEventListener("click",async function(){
+   actions.querySelectorAll("button").forEach(function(x){x.disabled=true;});
+   var values={};
+   Object.keys(ratingControls).forEach(function(k){values[k]=ratingControls[k].value?Number(ratingControls[k].value):null;});
+   try {
+    var payload={kind:item.kind,id:item.id,status:choice[0],emotion:emotion.value,event:event.value,ratings:values,notes:notes.value};
+    var response=await getJson("/api/review",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    item.review=response.decision;
+    renderRecords();
+    progressMessage("Decisão registrada com sucesso. Nenhum treinamento foi iniciado.",false);
+    await refreshStats();
+   }catch(e){progressMessage(e.message,true);}
+   finally{actions.querySelectorAll("button").forEach(function(x){x.disabled=false;});}
+  });
+  actions.appendChild(b);
+ });d.appendChild(actions);d.appendChild(el("div","message",""));
+}
+byId("tabs").querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){
+ state.kind=b.dataset.kind;state.offset=0;state.selected=null;
+ byId("tabs").querySelectorAll("button").forEach(function(t){t.classList.toggle("current",t===b);});
+ byId("search").value="";byId("filter").value="all";loadItems();
+});});
+var searchTimer=null;
+byId("search").addEventListener("input",function(){clearTimeout(searchTimer);searchTimer=setTimeout(function(){state.offset=0;loadItems();},260);});
+byId("filter").addEventListener("change",function(){state.offset=0;loadItems();});
+byId("prev").addEventListener("click",function(){if(state.offset>0){state.offset=Math.max(0,state.offset-state.limit);loadItems();}});
+byId("next").addEventListener("click",function(){if(state.offset+state.limit<state.total){state.offset+=state.limit;loadItems();}});
+refreshStats().then(function(){loadItems();});
+})();
+</script>
+</body>
+</html>

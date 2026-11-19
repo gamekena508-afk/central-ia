@@ -6,6 +6,8 @@
 /scripts/*
 !/scripts/abrir_xtts.py
 !/scripts/gerar_audio.py
+!/scripts/preparar_auditoria_celia_v2.py
+!/scripts/curadoria_celia_v2.py
 .env
 .env.*
 *.local
