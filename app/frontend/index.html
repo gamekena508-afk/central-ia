@@ -1,0 +1,937 @@
+﻿<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Central IA — laboratório local de voz, modelos e APIs">
+  <title>Central IA • Laboratório local</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/enterprise.css?v=3">
+  <script defer src="/assets/app.js?v=9"></script>
+<link rel="stylesheet" href="/assets/xtts-tools.css"><script defer src="/assets/xtts-tools.js?v=3"></script></head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10H3z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 11v1a7 7 0 0 0 14 0v-1 M12 19v3m-3 0h6"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17V5l11-2v12 M9 8l11-2 M9 17a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0 M20 15a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5z M2 12l10 5 10-5 M2 16l10 5 10-5"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><path d="M3 6a9 3 0 1 1 18 0 9 3 0 1 1-18 0 M3 6v12a9 3 0 0 0 18 0V6 M3 12a9 3 0 0 0 18 0"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 3l16 9-16 9z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V9 M9 20V3 M14 20v-8 M19 20V6"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-4-14-3 18"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6Q7 2 2 5v15q5-3 10 0 5-3 10 0V5q-5-3-10 1v14"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="m9 3 1-2h4l1 2 2 1 2 .2 2 3-1 2v3l1 2-2 3-2 .2-2 1-1 2h-4l-1-2-2-1-2-.2-2-3 1-2v-3l-1-2 2-3L7 4z M15 11a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><path d="M5 5h14v14H5z M8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3m14-8h3m-3 4h3m-3 4h3"/></symbol>
+  <symbol id="i-ram" viewBox="0 0 24 24"><path d="M2 6h20v12H2z M6 14v-4h3v4m3 0v-4h3v4m3-4v4"/></symbol>
+  <symbol id="i-gpu" viewBox="0 0 24 24"><path d="M2 6h17v12H2z M19 9h3v6h-3 M11 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M14 11h2"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7z M3 7l9 5 9-5 M12 12v10"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-13h-8z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M4 4v5h5 M4 9a8 8 0 1 1 0 7"/></symbol>
+</defs></svg>
+<div class="shell">
+  <aside class="sidebar" aria-label="Navegação principal">
+    <a class="brand" href="#inicio" aria-label="Central IA — início">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <span><strong>Central IA</strong><small>Central de Inteligência Artificial</small></span>
+    </a>
+    <div class="sidebar-label">PLATAFORMA</div>
+    <nav class="nav">
+      <button data-nav="inicio" class="nav-item active"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-home"/></svg> Visão geral</button>
+      <button data-nav="estudio" class="nav-item"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-mic"/></svg> Gerar fala</button>
+      <button data-nav="referencias" class="nav-item"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-music"/></svg> Referências de voz</button>
+      <button data-nav="fusoes" class="nav-item"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-layers"/></svg> Fusões de voz</button>
+      <button class="nav-item" data-nav="xtts-biometry">Biometria</button>
+      <button class="nav-item" data-nav="xtts-ytdownload">Baixar do YouTube</button>
+      <button class="nav-item" data-nav="xtts">Ferramentas de voz</button>
+      <div class="nav-separator"></div>
+      <button data-nav="configuracoes" class="nav-item"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-gear"/></svg> Configurações</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sidebar-status"><span class="status-dot"></span><span>Servidor local</span><span class="muted">v0.1.0</span></div>
+      <small>Seus modelos permanecem independentes. Nenhum é carregado ao abrir.</small>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-title"><h1 id="pageTitle">Central IA</h1><span id="pageSubtitle" class="page-context">Central de Inteligência Artificial</span></div>
+      <div class="top-actions">
+        <span class="server-chip"><span class="status-dot"></span><span id="serverStatus">Local</span></span>
+
+        <button id="refresh" class="icon-btn" aria-label="Atualizar painel" title="Atualizar"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-refresh"/></svg></button>
+        <button id="themeToggle" class="icon-btn" aria-label="Alternar tema claro/escuro" title="Alternar tema">☀</button>
+        <button id="settingsShortcut" class="icon-btn" aria-label="Configurações" title="Configurações"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
+      </div>
+    </header>
+
+    <div class="overview-intro"><div class="eyebrow">VISÃO GERAL</div><h2>Visão geral do laboratório</h2><p>Monitore recursos, modelos e acesse rapidamente as principais ferramentas.</p></div>
+    <section class="system-bar" aria-label="Indicadores do computador">
+      <div class="metric"><div class="metric-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-cpu"/></svg></div><span>Processador <small>CPU</small></span><strong id="cpuMetric">—</strong><div class="meter"><span id="cpuBar" style="width:0"></span></div></div>
+      <div class="metric"><div class="metric-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-ram"/></svg></div><span>Memória <small>RAM</small></span><strong id="ramMetric">—</strong><div class="meter"><span id="ramBar" style="width:0"></span></div></div>
+      <div class="metric"><div class="metric-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-gpu"/></svg></div><span>Placa de vídeo <small>GPU</small></span><strong id="gpuMetric">—</strong><div class="meter"><span id="gpuBar" style="width:0"></span></div></div>
+      <div class="metric"><div class="metric-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-layers"/></svg></div><span>Memória de vídeo <small>VRAM</small></span><strong id="vramMetric">—</strong><div class="meter"><span id="vramBar" style="width:0"></span></div></div>
+    </section>
+
+    <section class="models-bar" aria-label="Ferramentas de voz em uso">
+      <div class="models-title"><h3><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-layers"/></svg> Ferramentas de voz em uso</h3><span id="modelsCount" class="pill">0 carregados</span></div>
+      <div class="models-controls"><button id="modelPrev" aria-label="Modelo anterior">‹</button><div id="modelCarousel" class="model-carousel"><div class="empty-model"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-cube"/></svg><b>Nenhum modelo carregado</b><small>Ative um motor nas configurações para começar.</small></div></div><button id="modelNext" aria-label="Próximo modelo">›</button></div>
+    </section>
+
+    <main id="mainContent">
+      <section id="page-inicio" class="page active" data-title="Visão geral">
+        <div class="hero">
+          <span class="hero-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-bolt"/></svg></span><div class="hero-copy"><h2>Produção de voz</h2><p>Gere falas com OmniVoice e combine ou compare vozes com XTTS.</p></div>
+            <div class="hero-actions"><button class="btn primary" data-goto="estudio">Gerar fala <span>↗</span></button><button class="btn ghost" data-goto="fusoes">Ouvir fusões</button></div>
+
+        </div>
+        <div class="section-heading"><h3>Acesso rápido</h3><small>Acesse as principais áreas do laboratório.</small></div>
+        <div class="feature-grid">
+          <button class="feature-card" data-goto="estudio"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-mic"/></svg></span><b>Gerar fala</b><small>Texto em áudio com OmniVoice</small><span class="feature-arrow" aria-hidden="true">›</span></button>
+          <button class="feature-card" data-goto="referencias"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-music"/></svg></span><b>Referências de voz</b><small>Todas as vozes e favoritos</small><span class="feature-arrow" aria-hidden="true">›</span></button>
+          <button class="feature-card" data-goto="fusoes"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-play"/></svg></span><b>Fusões de voz</b><small>Ouça as combinações salvas</small><span class="feature-arrow" aria-hidden="true">›</span></button>
+          <button class="feature-card" data-goto="benchmarks"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-chart"/></svg></span><b>Relatórios de testes</b><small>Galeria de testes e relatórios</small><span class="feature-arrow" aria-hidden="true">›</span></button>
+        </div>
+        <div class="section-heading"><h3>Estado do laboratório</h3></div>
+        <div class="overview-grid"><div class="panel stat-panel"><span class="eyebrow">MOTORES CADASTRADOS</span><strong id="registeredCount">—</strong><small>Sem inicialização automática</small></div><div class="panel stat-panel"><span class="eyebrow">REFERÊNCIAS ENCONTRADAS</span><strong id="referencesCount">—</strong><small>Inclui vozes de produção</small></div><div class="panel stat-panel"><span class="eyebrow">AMOSTRAS DE FUSÃO</span><strong id="fusionCount">—</strong><small>Gerenciadas por lote</small></div></div>
+      </section>
+
+      <section id="page-configuracoes" class="page" data-title="Configurações">
+        <div class="page-intro"><div><div class="eyebrow">SERVIÇOS SOB DEMANDA</div><h2>Gerenciamento de motores</h2><p>Escolha quais motores deseja ligar. Nenhum modelo é carregado automaticamente.</p></div></div>
+        <div class="tabs" role="tablist" aria-label="Categorias de motores"><button class="tab active" data-engine-type="TTS">◖ TTS</button><button class="tab" data-engine-type="ASR">▣ ASR</button><button class="tab" data-engine-type="LLM">✧ LLM</button></div>
+        <div id="engineList" class="engine-list"><div class="skeleton">Carregando motores...</div></div>
+        <div class="note"><b>Controles seguros:</b> a Central só pode desligar processos que ela própria iniciou. Portas ocupadas e servidores externos são identificados. Quando um adaptador não está configurado, o botão de início fica indisponível.</div>
+      </section>
+
+      <section id="page-estudio" class="page" data-title="Gerar fala">
+        <div class="page-intro"><div><div class="eyebrow">GERAÇÃO E CLONAGEM</div><h2>Gerar fala</h2><p>Escolha o perfil do canal e gere uma fala com o OmniVoice.</p></div></div>
+        <form id="speechForm" class="panel form-grid">
+          <label class="wide">Voz e idioma<select id="speechProfile" class="field">
+            <option value="celia/pt">Célia Oficial V2</option>
+            <option value="synthetic-frontier/pt">Fronteira Sintética · Português</option>
+            <option value="mapfall/en">Mapfal · Inglês</option>
+            <option value="loreomaly/pt">Loreomaly · Português</option>
+            <option value="loreomaly/en">Loreomaly · Inglês</option>
+            <option value="kena/pt">Kena · Português</option>
+          </select></label>
+          <label class="wide">Texto da fala<textarea class="field" id="speechText" rows="4" maxlength="1500" required></textarea></label>
+          <details class="wide"><summary>Parâmetros de geração</summary><div class="form-grid">
+<label>Velocidade<input id="omniSpeed" class="field" type="number" step="0.01" min="0.5" max="2" placeholder="Padrão da voz"></label>
+<label>Semente<input id="omniSeed" class="field" type="number" min="0" max="2147483647" value="7319" required></label>
+<label>Passos de geração<input id="omniSteps" class="field" type="number" min="1" max="64" value="32" required></label>
+<label>Intensidade da orientação<input id="omniGuidance" class="field" type="number" step="0.1" min="0" max="5" value="2" required></label>
+</div></details><button type="submit" class="btn primary">Gerar áudio</button>
+          <span role="status" id="speechStatus"></span>
+          <div class="wide hidden" id="speechResult"><audio controls id="speechAudio"></audio> <a id="speechDownload" download>Baixar WAV</a></div>
+        </form>
+      </section>
+
+      <section id="page-referencias" class="page" data-title="Referências de voz">
+        <div class="page-intro"><div><div class="eyebrow">BIBLIOTECA DE VOZ</div><h2>Referências de voz</h2><p>Ouça as vozes de produção dos canais e salve outras referências nos Favoritos.</p></div></div>
+        <div class="toolbar"><input id="voiceSearch" class="field" placeholder="Buscar referência..." aria-label="Buscar referência"><select id="voiceFilter" class="field" aria-label="Filtrar referências"><option value="all">Todas as vozes</option><option value="favorite">Favoritos</option><option value="other">Outras referências</option></select><span id="voiceTotal" class="pill">—</span></div>
+        <div id="voiceList" class="voice-grid" aria-live="polite"></div>
+      </section>
+
+      <section id="page-fusoes" class="page" data-title="Fusões de voz">
+        <div class="page-intro"><div><div class="eyebrow">EXPERIMENTOS DE ÁUDIO</div><h2>Fusões de voz</h2><p>Escolha as melhores. Arquive por unidade, seleção múltipla ou lote completo, com manifesto reversível.</p></div></div>
+        <div class="toolbar"><input id="fusionSearch" class="field" placeholder="Buscar fusões..." aria-label="Buscar fusões"><select class="field" id="fusionType" aria-label="Tipo de fusão"><option value="audio">Amostras de áudio</option><option value="pkl">Embeddings</option><option value="all">Todos os arquivos</option></select><span id="fusionTotal" class="pill">—</span><button class="btn danger" id="removeSelected" disabled>Arquivar selecionadas</button></div>
+        <button class="btn primary" data-goto="xtts-fusion">Combinar vozes</button><div id="fusionBatches" class="fusion-batches" aria-live="polite">Carregando fusões…</div>
+        <div class="note"><b>Proteção:</b> arquivar só será permitido com o XTTS desligado. Os arquivos vão para uma quarentena específica da Central. Uma fusão em formato .pkl não pode ser promovida como WAV diretamente.</div>
+      </section>
+
+      <section id="page-datasets" class="page" data-title="Coleções de áudio">
+        <div class="page-intro"><div><div class="eyebrow">DADOS PARA TREINAMENTO</div><h2>Coleções de áudio</h2><p>Crie lotes nomeados por finalidade. Os áudios são copiados, mantendo os originais.</p></div></div>
+        <div class="panel">
+          <div class="panel-head"><div><b>Nova coleção</b><small>Informe quem utilizará o dataset e qual a finalidade</small></div></div>
+          <form id="datasetForm" class="form-grid">
+            <label>IA ou pessoa<input class="field" name="subject" required placeholder="Ex.: Celia"></label>
+            <label>Nome do lote<input class="field" name="batch" required placeholder="Ex.: voz-2026-lote-01"></label>
+            <label class="wide">Finalidade<input class="field" name="purpose" placeholder="Ex.: fine-tuning de voz natural em português"></label>
+            <button class="btn primary" type="submit">Criar coleção</button>
+          </form>
+        </div>
+        <div class="section-heading"><h3>Lotes cadastrados</h3></div>
+        <div id="datasetsList" class="list-panel"></div>
+      </section>
+
+      <section id="page-treinamento" class="page" data-title="Preparação de amostras">
+        <div class="page-intro"><div><div class="eyebrow">LABORATÓRIO TTS</div><h2>Preparar amostras de voz</h2><p>Prioridade: preparar uma voz consistente, rápida e de alta qualidade, sem substituir a voz oficial antes dos testes.</p></div></div>
+        <div class="panel">
+          <div class="panel-head"><div><b>Preparação de amostras</b><small>Receitas de treino e validação de requisitos</small></div><span id="trainStatusBadge" class="pill">Verificando</span></div>
+          <div id="trainRequirements"></div>
+          <div class="note">Preparar um job gera seu registro reproduzível. <b>Não inicia o treinamento</b> até o ambiente, as transcrições alinhadas e a configuração do motor serem validados.</div>
+          <form id="trainingForm" class="form-grid">
+            <label>Motor<select id="trainingEngine" class="field"><option value="omni">OmniVoice</option></select></label>
+            <label>Coleção<select id="trainingDataset" class="field" required><option value="">Selecione um lote...</option></select></label>
+            <button class="btn primary" type="submit">Registrar preparação</button>
+          </form>
+        </div>
+        <div class="section-heading"><h3>Jobs preparados</h3></div><div id="trainingJobs" class="list-panel"></div>
+      </section>
+
+      <section id="page-benchmarks" class="page" data-title="Relatórios de testes">
+        <div class="page-intro"><div><div class="eyebrow">GALERIA DE RESULTADOS</div><h2>Relatórios de testes</h2><p>Relatórios existentes organizados como galeria, preservados em seus diretórios originais.</p></div></div>
+        <div class="toolbar"><input id="benchmarkSearch" class="field" placeholder="Buscar relatório..." aria-label="Buscar relatórios"><select id="benchmarkFilter" class="field"><option value="all">Todas as categorias</option><option value="TTS">TTS</option><option value="ASR">ASR</option><option value="LLM">LLM</option></select><span id="benchmarkTotal" class="pill">—</span></div>
+        <div id="benchmarkGrid" class="benchmark-grid"></div>
+      </section>
+
+      <section id="page-integracoes" class="page" data-title="API e MCP">
+        <div class="page-intro"><div><div class="eyebrow">AUTOMAÇÃO E AGENTES</div><h2>Integrações e MCP</h2><p>Seus agentes podem descobrir e solicitar motores sob demanda, sem conhecer os diretórios internos.</p></div></div>
+        <div class="panel"><div class="panel-head"><div><b>Endereços locais</b><small>Os serviços ficam restritos a 127.0.0.1 por padrão</small></div></div>
+          <div class="endpoint"><div><small>API DA CENTRAL</small><code id="apiEndpoint">http://127.0.0.1:8877/api/engines</code></div><button class="btn secondary" data-copy="#apiEndpoint">Copiar</button></div>
+          <div class="endpoint"><div><small>ENDPOINT MCP EXPERIMENTAL</small><code id="mcpEndpoint">http://127.0.0.1:8877/mcp</code></div><button class="btn secondary" data-copy="#mcpEndpoint">Copiar</button></div>
+          <div class="button-row"><button id="revealToken" class="btn secondary">Mostrar token do agente</button><button id="copyToken" class="btn ghost hidden">Copiar token</button></div>
+          <code id="agentToken" class="token hidden"></code>
+          <div class="note">O MCP é uma implementação local básica de JSON-RPC/tools. Ainda requer validação com cada cliente (incluindo Zeus). Proteja o token e não o inclua no GitHub.</div>
+        </div>
+      </section>
+
+      <section id="page-documentacao" class="page" data-title="Documentação">
+        <div class="page-intro"><div><div class="eyebrow">PROJETO E RECUPERAÇÃO</div><h2>Documentação</h2><p>Arquitetura, proteção dos arquivos, requisitos e pendências para futura publicação.</p></div></div>
+        <div class="panel"><div class="panel-head"><div><b>Backup pré-migração</b><small>Estado da última proteção verificada</small></div><span id="backupBadge" class="pill">Consultando...</span></div><div id="backupInfo" class="muted">Consultando manifesto...</div></div>
+        <div class="doc-grid">
+          <div class="panel"><b>Gerar fala com OmniVoice</b><p>Escolha uma voz e escreva o texto para gerar um arquivo de áudio.</p><button class="btn secondary" data-goto="estudio">Gerar fala</button></div>
+          <div class="panel"><b>Fusões com XTTS</b><p>Combine vozes e confira as amostras salvas.</p><button class="btn secondary" data-goto="fusoes">Ouvir fusões</button></div>
+        </div>
+      </section>
+    <section class="page" id="page-xtts" data-title="Ferramentas de voz"><h2>Ferramentas de voz</h2><div class="xtts-menu"><button class="btn secondary" data-goto="xtts-fusion">Combinar vozes</button><button class="btn secondary" data-goto="xtts-biometry">Biometria</button><button class="btn secondary" data-goto="xtts-ytdownload">Baixar do YouTube</button><button class="btn secondary" data-goto="xtts-youtube">Extrair voz do YouTube</button><button class="btn secondary" data-goto="xtts-create">Criar voz</button><button class="btn secondary" data-goto="xtts-creative">Editar amostra</button><button class="btn secondary" data-goto="xtts-restore">Restaurar áudio</button><button class="btn secondary" data-goto="xtts-library">Importar e converter</button><button class="btn secondary" data-goto="xtts-tts">Síntese com XTTS</button><button class="btn secondary" data-goto="xtts-config">Configurar XTTS</button></div></section>
+<section class="page xtts-page" id="page-xtts-tts" data-title="Síntese com XTTS"><h2>Síntese com XTTS</h2><div class="xtts-gate" role="status"></div><fieldset class="xtts-controls" disabled><div data-columns>
+                <div class="panel tool-panel">
+                    <div class="card-title">📝 Texto para Voz</div>
+                    <textarea id="tts-text" rows="8" placeholder="Digite o que a IA deve falar..."></textarea>
+                    <div>
+                        <div>
+                            <label>IDIOMA</label>
+                            <select id="tts-lang">
+                                <option value="pt">Português (BR)</option>
+                                <option value="en">English (US)</option>
+                                <option value="es">Español</option>
+                                <option value="fr">Français</option>
+                                <option value="de">Deutsch</option>
+                                <option value="it">Italiano</option>
+                                <option value="ja">日本語 (Japanese)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>PRESET DE VOZ</label>
+                            <select id="tts-preset" title="Controla temperatura, top_k, top_p e penalidade de repeticao">
+                                <option value="controlado" selected>🎯 Controlado — seria, limpa, sem eco</option>
+                                <option value="natural">🌿 Natural — calma, conversa e narracao</option>
+                                <option value="expressivo">🎭 Expressivo — solta, emotiva, cenas</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button id="btn-synthesize" class="btn primary" onclick="synthesize()">
+                        <svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12z"/></svg><span>Gerar Áudio</span>
+                    </button>
+                    <div class="result-box" id="tts-result">
+                        <div>
+                            <span>✨ ÁUDIO GERADO</span>
+                            <span id="tts-time"></span>
+                        </div>
+                        <audio id="audio-player" controls></audio>
+                    </div>
+                </div>
+                <div class="panel tool-panel">
+                    <div class="card-title">🎭 Voz de Referência</div>
+                    <div id="tts-voice-grid" class="xtts-voices voice-list">
+                        <div>Carregando vozes...</div>
+                    </div>
+                </div>
+            </div></fieldset></section>
+<section class="page xtts-page" id="page-xtts-create" data-title="Criar voz"><h2>Criar voz</h2><div class="xtts-gate" role="status"></div><fieldset class="xtts-controls" disabled><div data-columns>
+
+                <div class="panel tool-panel">
+                    <div class="card-title">Características da voz</div>
+
+
+                    <div class="dna-preview" id="dna-viz">
+                        <div class="dna-bar" id="dna-0"></div>
+                        <div class="dna-bar" id="dna-1"></div>
+                        <div class="dna-bar" id="dna-2"></div>
+                        <div class="dna-bar" id="dna-3"></div>
+                        <div class="dna-bar" id="dna-4"></div>
+                        <div class="dna-bar" id="dna-5"></div>
+                        <div class="dna-bar" id="dna-6"></div>
+                        <div class="dna-bar" id="dna-7"></div>
+                        <div class="dna-bar" id="dna-8"></div>
+                        <div class="dna-bar" id="dna-9"></div>
+                    </div>
+
+                    <div class="param-grid">
+
+                        <div class="lab-slider-group">
+                            <div class="lab-slider-header">
+                                <span class="param-name">⚤ Gênero</span>
+                                <span class="param-value" id="val-gender">Neutro</span>
+                            </div>
+                            <input type="range" class="lab-slider" id="sl-gender" min="0" max="100" value="50"
+                                   oninput="updateSlider('gender',this.value)">
+                            <div class="lab-slider-labels"><span>♀ Feminino</span><span>Neutro</span><span>♂ Masculino</span></div>
+                        </div>
+
+
+                        <div class="lab-slider-group">
+                            <div class="lab-slider-header">
+                                <span class="param-name">🕰️ Idade</span>
+                                <span class="param-value" id="val-age">Adulto</span>
+                            </div>
+                            <input type="range" class="lab-slider" id="sl-age" min="0" max="100" value="35"
+                                   oninput="updateSlider('age',this.value)">
+                            <div class="lab-slider-labels"><span>🧒 Jovem</span><span>Adulto</span><span>👴 Idoso</span></div>
+                        </div>
+
+
+                        <div class="lab-slider-group">
+                            <div class="lab-slider-header">
+                                <span class="param-name">🎵 Tom</span>
+                                <span class="param-value" id="val-pitch">Médio</span>
+                            </div>
+                            <input type="range" class="lab-slider" id="sl-pitch" min="0" max="100" value="50"
+                                   oninput="updateSlider('pitch',this.value)">
+                            <div class="lab-slider-labels"><span>🔊 Agudo/Fino</span><span>Médio</span><span>🔉 Grave</span></div>
+                        </div>
+
+
+                        <div class="lab-slider-group">
+                            <div class="lab-slider-header">
+                                <span class="param-name">✨ Expressividade</span>
+                                <span class="param-value" id="val-expr">Balanceado</span>
+                            </div>
+                            <input type="range" class="lab-slider" id="sl-expr" min="0" max="100" value="50"
+                                   oninput="updateSlider('expr',this.value)">
+                            <div class="lab-slider-labels"><span>😐 Neutro</span><span>Balanceado</span><span>🎭 Dramático</span></div>
+                        </div>
+
+
+                        <div class="lab-slider-group">
+                            <div class="lab-slider-header">
+                                <span class="param-name">⚡ Velocidade</span>
+                                <span class="param-value" id="val-speed">Normal</span>
+                            </div>
+                            <input type="range" class="lab-slider" id="sl-speed" min="0" max="100" value="50"
+                                   oninput="updateSlider('speed',this.value)">
+                            <div class="lab-slider-labels"><span>🐢 Lento</span><span>Normal</span><span>🐇 Rápido</span></div>
+                        </div>
+                    </div>
+                </div>
+
+
+                <div>
+                    <div class="panel tool-panel">
+                        <div class="card-title">🏷️ Identidade da Voz</div>
+                        <label>NOME DA VOZ</label>
+                        <input type="text" id="create-name" placeholder="Ex: Narrador_Grave_Idoso">
+                        <label>TEXTO DE PREVIEW</label>
+                        <textarea id="create-preview-text" rows="3" placeholder="Texto para ouvir a voz criada...">Olá, esta é minha nova voz criada diretamente da matriz neural do XTTS.</textarea>
+                        <label>IDIOMA</label>
+                        <select id="create-lang">
+                            <option value="pt">Português (BR)</option>
+                            <option value="en">English (US)</option>
+                            <option value="es">Español</option>
+                            <option value="fr">Français</option>
+                            <option value="de">Deutsch</option>
+                            <option value="ja">日本語</option>
+                        </select>
+                        <button id="btn-create-voice" class="btn primary" onclick="createVoice()">
+                            <span>🧪 Criar e Ouvir Voz</span>
+                        </button>
+                    </div>
+
+
+                    <div class="panel tool-panel" id="create-result" style="display:none">
+                        <div class="card-title">🔬 Resultado</div>
+                        <div id="create-dna-summary"></div>
+                        <audio id="create-audio" controls></audio>
+                        <button onclick="useCreatedVoice()">
+                            ✅ Usar esta voz na Síntese
+                        </button>
+                    </div>
+
+
+                    <div class="panel tool-panel">
+                        <div class="card-title">💡 Como Funciona</div>
+                        <div>
+                            O XTTS v2 representa qualquer voz como um ponto no <b>espaço vetorial de 512 dimensões</b>.
+                            Os sliders movem sua voz nesse espaço entre arquétipos matemáticos —
+                            <b>sem precisar de nenhum exemplo de áudio</b>.
+                            A voz gerada é salva como <code>.pkl</code> e fica disponível na aba Síntese.
+                        </div>
+                    </div>
+                </div>
+            </div></fieldset></section>
+<section class="page xtts-page" id="page-xtts-youtube" data-title="Extrair voz do YouTube"><h2>Extrair voz do YouTube</h2><div class="xtts-gate" role="status"></div><fieldset class="xtts-controls" disabled><div class="panel tool-panel">
+                <div class="card-title">▶️ Extrator de Voz do YouTube (Silero VAD)</div>
+                <div>
+                    Baixe um vídeo, extraia o áudio, remova ruídos e silêncios automaticamente e salve apenas a voz limpa (máximo configurável) para usar como referência no modelo.
+                </div>
+
+                <label for="yt-url">Link do YouTube</label>
+                <input type="url" id="yt-url" placeholder="https://youtu.be/...">
+
+                <label>NOME DA VOZ (Para salvar na biblioteca)</label>
+                <input type="text" id="yt-name" placeholder="Ex: minha_voz" value="minha_voz">
+
+                <label>DURAÇÃO MÁXIMA DA FALA (segundos)</label>
+                <input type="number" id="yt-duration" value="60" min="10" max="120">
+
+                <label>ISOLAR VOZ ESPECÍFICA (Opcional - Requer referência de áudio prévia)</label>
+                <select id="yt-target-voice">
+                    <option value=""> Nenhuma (Extrair qualquer fala humana) </option>
+                </select>
+
+                <label>RIGIDEZ DO FILTRO DE VOZ (0.50 = Solto, 0.85 = Extremo)</label>
+                <div>
+                    <input type="range" id="yt-similarity" min="50" max="90" value="65">
+                    <span id="yt-sim-val">0.65</span>
+                </div>
+
+
+                <label>
+                    <input type="checkbox" id="yt-separate-audio">
+                    Separar voz/canto e fundo/trilha
+                </label>
+
+                <button id="btn-yt-download" class="btn primary" onclick="downloadYoutubeVoice()">
+                    <span>📥 Baixar e Extrair Voz</span>
+                </button>
+                <div id="yt-treatment-preview" class="result-box">
+                    <div data-columns>
+                        <div>
+                            <div>Voz / canto</div>
+                            <audio id="yt-voice-preview" controls></audio>
+                        </div>
+                        <div>
+                            <div>Fundo / trilha</div>
+                            <audio id="yt-background-preview" controls></audio>
+                        </div>
+                    </div>
+                </div>
+            </div></fieldset></section>
+<section class="page xtts-page" id="page-xtts-ytdownload" data-title="Baixar do YouTube"><h2>Baixar do YouTube</h2><div class="xtts-gate" role="status"></div><fieldset class="xtts-controls" disabled><div class="panel tool-panel">
+                <div class="card-title">Formato de saída</div>
+                <div>
+                    Cole o link e escolha áudio em MP3 ou vídeo em MP4.
+                </div>
+
+                <label for="ytdl-url">Link do YouTube</label>
+                <input type="url" id="ytdl-url" placeholder="https://youtu.be/...">
+
+                <label>FORMATO</label>
+                <div data-columns>
+                    <label class="ytdl-fmt-card" id="ytdl-fmt-mp3-card">
+                        <input type="radio" name="ytdl-format" value="mp3" id="ytdl-fmt-mp3" checked>
+                        <div>
+                            <div>🎵 MP3</div>
+                            <div>Áudio 192kbps</div>
+                        </div>
+                    </label>
+                    <label class="ytdl-fmt-card" id="ytdl-fmt-mp4-card">
+                        <input type="radio" name="ytdl-format" value="mp4" id="ytdl-fmt-mp4">
+                        <div>
+                            <div>🎬 MP4</div>
+                            <div>Vídeo + áudio</div>
+                        </div>
+                    </label>
+                </div>
+
+                <button id="btn-ytdl" class="btn primary" onclick="downloadYoutubeRaw()">
+                    <span>📥 Baixar</span>
+                </button>
+            </div></fieldset></section>
+<section class="page xtts-page" id="page-xtts-creative" data-title="Editar amostra"><h2>Editar amostra</h2><div class="xtts-gate" role="status"></div><fieldset class="xtts-controls" disabled><div class="panel tool-panel">
+                <div class="card-title">Editar amostra de áudio</div>
+                <div>
+                    Transformação criativa automática: pega seu áudio e devolve um loop curto com identidade nova,
+                    pronto pra virar sample em uma composição.
+                </div>
+
+                <div data-columns>
+                    <div>
+                        <div>1. Time & Pitch</div>
+                        <div>Tempo −3% a −5% + pitch ±1 semitom</div>
+                    </div>
+                    <div>
+                        <div>2. EQ Lo-fi</div>
+                        <div>HPF 100Hz + LPF 12kHz</div>
+                    </div>
+                    <div>
+                        <div>3. Micro-Loop</div>
+                        <div>5–8s da parte mais alta</div>
+                    </div>
+                    <div>
+                        <div>4. Textura</div>
+                        <div>Saturação + Reverb 15%</div>
+                    </div>
+                </div>
+
+                <label>NOME DO SAMPLE (opcional)</label>
+                <input type="text" id="creative-name" placeholder="Ex: lofi_groove_01">
+
+                <label>ÁUDIO DE ENTRADA</label>
+                <input type="file" id="creative-file" accept="audio/*,video/*">
+
+
+                <div>
+                    <label>🔄 EFEITO DE REMIX (opcional, aplicado no final)</label>
+                    <div data-columns>
+                        <button type="button" class="remix-pill" data-remix="none" onclick="setRemixEffect('none')"
+                               >
+                            ⚪ Nenhum
+                        </button>
+                        <button type="button" class="remix-pill" data-remix="sped_up" onclick="setRemixEffect('sped_up')"
+                               >
+                            ⏩ Sped Up
+                        </button>
+                        <button type="button" class="remix-pill" data-remix="nightcore" onclick="setRemixEffect('nightcore')"
+                               >
+                            🌙 Nightcore
+                        </button>
+                        <button type="button" class="remix-pill" data-remix="slowed" onclick="setRemixEffect('slowed')"
+                               >
+                            🐢 Slowed
+                        </button>
+                        <button type="button" class="remix-pill" data-remix="slowed_reverb" onclick="setRemixEffect('slowed_reverb')"
+                               >
+                            🌊 Slowed+Reverb
+                        </button>
+                        <button type="button" class="remix-pill" data-remix="chipmunk" onclick="setRemixEffect('chipmunk')"
+                               >
+                            🐿️ Chipmunk
+                        </button>
+                        <button type="button" class="remix-pill" data-remix="demonic" onclick="setRemixEffect('demonic')"
+                               >
+                            👹 Demonic
+                        </button>
+                        <button type="button" class="remix-pill" data-remix="8d" onclick="setRemixEffect('8d')"
+                               >
+                            🎧 8D Audio
+                        </button>
+                        <button type="button" class="remix-pill" data-remix="reverse" onclick="setRemixEffect('reverse')"
+                               >
+                            ◀️ Reverse
+                        </button>
+                        <button type="button" class="remix-pill" data-remix="phonk" onclick="setRemixEffect('phonk')"
+                               >
+                            💜 Phonk Drift
+                        </button>
+                    </div>
+                    <input type="hidden" id="creative-remix-effect" value="none">
+                </div>
+
+
+                <div>
+                    <label>🎚️ MISTURAR COM 2º ÁUDIO (opcional)</label>
+                    <input type="file" id="creative-mix-file" accept="audio/*,video/*">
+                    <div>
+                        <span>QUANTIDADE</span>
+                        <input type="range" id="creative-mix-amount" min="0" max="100" value="30">
+                        <span id="creative-mix-amount-val">30%</span>
+                    </div>
+                    <div>
+                        O 2º áudio é misturado no final do pipeline. Se mais curto que o resultado, é tocado em loop.
+                    </div>
+                </div>
+
+                <label>
+                    <input type="checkbox" id="creative-save-lib">
+                    Salvar na biblioteca em vez de baixar
+                </label>
+                <label>
+                    <input type="checkbox" id="creative-remove-vocals">
+                    🎤❌ Remover voz humana (usa só instrumental / fundo)
+                </label>
+
+
+                <div>
+                    <label>NÍVEL DE POLUIÇÃO</label>
+                    <div data-columns>
+                        <button type="button" class="pollution-pill" data-level="none" onclick="setPollutionLevel('none')"
+                               >
+                            <div>✨ Limpo</div>
+                            <div>Lo-fi normal</div>
+                        </button>
+                        <button type="button" class="pollution-pill" data-level="extreme" onclick="setPollutionLevel('extreme')"
+                               >
+                            <div>☢️ Poluição</div>
+                            <div>Bitcrush + chorus</div>
+                        </button>
+                        <button type="button" class="pollution-pill" data-level="heavy" onclick="setPollutionLevel('heavy')"
+                               >
+                            <div>🔥 Mais Poluído</div>
+                            <div>+ wow sutil</div>
+                        </button>
+                        <button type="button" class="pollution-pill" data-level="savage" onclick="setPollutionLevel('savage')"
+                               >
+                            <div>🩸 Mega Poluído</div>
+                            <div>+ wow perceptível</div>
+                        </button>
+                        <button type="button" class="pollution-pill" data-level="ultra" onclick="setPollutionLevel('ultra')"
+                               >
+                            <div>Redução máxima</div>
+                            <div>Fita gasta</div>
+                        </button>
+                    </div>
+                    <input type="hidden" id="creative-pollution-level" value="none">
+                </div>
+
+                <button id="btn-creative" class="btn primary" onclick="generateCreativeSample()">
+                    <span>🎛️ Gerar Sample Criativo</span>
+                </button>
+
+                <div id="creative-result" class="result-box">
+                    <div>
+                        <span>✨ SAMPLE GERADO</span>
+                        <span id="creative-time"></span>
+                    </div>
+                    <audio id="creative-audio" controls></audio>
+                    <div id="creative-meta"></div>
+                </div>
+            </div></fieldset></section>
+<section class="page xtts-page" id="page-xtts-restore" data-title="Restaurar áudio"><h2>Restaurar áudio</h2><div class="xtts-gate" role="status"></div><fieldset class="xtts-controls" disabled><div class="panel tool-panel">
+                <div class="card-title">🛠️ Reverter Poluição</div>
+                <div>
+                    Anexe um áudio poluído/corrompido e tente recuperá-lo: denoise espectral
+                    + expansão de EQ (devolve graves e agudos) + correções opcionais de pitch/tempo.
+                    <br><b>⚠️ Não recupera 100%</b> — bitcrush, dropouts e ruído têm perda de informação.
+                </div>
+
+                <label>NOME DO ARQUIVO RESTAURADO (opcional)</label>
+                <input type="text" id="restore-name" placeholder="Ex: track_restaurada">
+
+                <label>ÁUDIO POLUÍDO</label>
+                <input type="file" id="restore-file" accept="audio/*,video/*">
+
+
+                <label id="restore-linear-card">
+                    <div>
+                        <input type="checkbox" id="restore-linear">
+                        <span id="restore-linear-slider"></span>
+                        <span id="restore-linear-knob"></span>
+                    </div>
+                    <div>
+                        <div>✂️ Modo Linear (só cortar trecho)</div>
+                        <div>Pula denoise, EQ, pitch, time. Só extrai o trecho selecionado abaixo.</div>
+                    </div>
+                </label>
+
+
+                <div data-columns>
+                    <div>
+                        <label>INÍCIO (segundos)</label>
+                        <input type="number" id="restore-start" value="0" min="0" step="0.1" placeholder="0">
+                    </div>
+                    <div>
+                        <label>FIM (segundos, 0 = até o final)</label>
+                        <input type="number" id="restore-end" value="0" min="0" step="0.1" placeholder="0">
+                    </div>
+                </div>
+
+
+                <label>FORÇA DO DENOISE (remove chiado/ruído)</label>
+                <div>
+                    <input type="range" id="restore-denoise" min="0" max="100" value="70">
+                    <span id="restore-denoise-val">70%</span>
+                </div>
+
+
+                <label>
+                    <input type="checkbox" id="restore-eq-expand" checked>
+                    🎚️ Expandir EQ (devolve graves &lt;200Hz e agudos &gt;4kHz)
+                </label>
+
+
+                <label>CORREÇÃO DE PITCH (use + se o áudio ficou grave / − se ficou agudo)</label>
+                <div>
+                    <input type="range" id="restore-pitch" min="-12" max="12" value="0" step="1">
+                    <span id="restore-pitch-val">0 semitons</span>
+                </div>
+
+
+                <label>CORREÇÃO DE TEMPO (1.0 = sem mudança / &gt;1 = acelera / &lt;1 = desacelera)</label>
+                <div>
+                    <input type="range" id="restore-time" min="50" max="200" value="100" step="1">
+                    <span id="restore-time-val">1.00×</span>
+                </div>
+
+                <label>
+                    <input type="checkbox" id="restore-save-lib">
+                    Salvar na biblioteca em vez de baixar
+                </label>
+
+                <button id="btn-restore" class="btn primary" onclick="restoreAudio()">
+                    <span>🛠️ Restaurar Áudio</span>
+                </button>
+
+                <div id="restore-result" class="result-box">
+                    <div>
+                        <span>✨ ÁUDIO RESTAURADO</span>
+                        <span id="restore-time-meta"></span>
+                    </div>
+                    <audio id="restore-audio" controls></audio>
+                    <div id="restore-meta"></div>
+                </div>
+            </div></fieldset></section>
+<section class="page xtts-page" id="page-xtts-fusion" data-title="Combinar vozes"><h2>Combinar vozes</h2><div class="xtts-gate" role="status"></div><fieldset class="xtts-controls" disabled><div class="panel tool-panel">
+                <div class="card-title">Fusão de vozes</div>
+                <div>
+                    <div>
+                        <label>VOZES PARA FUSÃO (Selecione 2 ou mais)</label>
+                        <div id="fusion-grid-many" class="xtts-voices"></div>
+                    </div>
+                </div>
+                <div id="legacy-fusion-pair" style="display:none">
+                    <div>
+                        <label>VOZ A (Base)</label>
+                        <div id="fusion-grid-a" class="xtts-voices"></div>
+                    </div>
+                    <div>
+                        <label>VOZ B (Influência)</label>
+                        <div id="fusion-grid-b" class="xtts-voices"></div>
+                    </div>
+                </div>
+                <div>
+                    <div>
+                        Selecione vozes e gere 5 variações automáticas por rodada, sem ajustar pesos manualmente.
+                    </div>
+                </div>
+                <div data-columns>
+                    <input type="text" id="fusion-name" placeholder="Nome da fusão">
+                    <input type="text" id="fusion-phrase" placeholder="Frase para testar as vozes">
+                </div>
+                <button id="btn-fuse" class="btn primary" onclick="fuseVoices()">
+                    <span>Gerar 5 Variações</span>
+                </button>
+
+                <div>
+                    <div class="card-title">🧪 Fusões salvas</div>
+                    <div id="fusion-history-grid" class="xtts-voices">
+                        <div>Nenhuma fusão gerada ainda.</div>
+                    </div>
+                </div>
+            </div></fieldset></section>
+<section class="page xtts-page" id="page-xtts-biometry" data-title="Biometria"><h2>Biometria</h2><div class="xtts-gate" role="status"></div><fieldset class="xtts-controls" disabled><div data-columns>
+
+                <div class="panel tool-panel">
+                    <div class="card-title">Cadastrar locutor</div>
+                    <div>
+                        Cadastre uma impressão vocal (áudio de 10-30s) para identificar ou isolar este locutor futuramente.
+                    </div>
+                    <label>NOME DO USUÁRIO</label>
+                    <input type="text" id="bio-reg-name" placeholder="Nome do locutor">
+                    <label>ÁUDIO DE REFERÊNCIA</label>
+                    <input type="file" id="bio-reg-file" accept="audio/*">
+                    <button class="btn primary" onclick="registerBiometry()">
+                        <span>✅ Cadastrar Impressão</span>
+                    </button>
+                    <div>
+                        <div class="card-title">Locutores Cadastrados</div>
+                        <div id="bio-user-list"></div>
+                    </div>
+                </div>
+
+
+                <div class="panel tool-panel">
+                    <div class="card-title">Identificar locutor</div>
+                    <div class="radar-box">
+                        <div class="radar-scan" id="radar-line"></div>
+                        <div id="radar-status">
+                            <div>🎙️</div>
+                            <div>Envie um áudio para identificar quem fala</div>
+                        </div>
+                    </div>
+                    <input type="file" id="bio-file" style="display:none" onchange="identifyVoice()">
+                    <button class="btn primary" onclick="document.getElementById('bio-file').click()">
+                        <span>🔍 Analisar WAV/MP3</span>
+                    </button>
+                    <div id="bio-result" style="display:none">
+                        <div>
+                            <div>Match Encontrado</div>
+                            <div id="bio-match-name">NOME</div>
+                            <div id="bio-match-conf">Confiança: 98%</div>
+                        </div>
+                    </div>
+                </div>
+
+
+                <div class="panel tool-panel">
+                    <div class="card-title">Isolar voz</div>
+                    <div>
+                        Extraia apenas a voz de um locutor específico de um áudio misto usando sua impressão vocal.
+                    </div>
+
+                    <label>LOCUTOR ALVO (BIOMETRIA)</label>
+                    <select id="iso-user-name">
+                        <option value="">Selecione um locutor...</option>
+                    </select>
+
+                    <label>ÁUDIO PARA PROCESSAR</label>
+                    <input type="file" id="iso-file" accept="audio/*">
+
+                    <label>CONFIANÇA DO MATCH (%)</label>
+                    <input type="number" id="iso-confidence" value="90" min="50" max="100">
+
+                    <button id="btn-isolate" class="btn primary" onclick="isolateVoice()">
+                        <span>🚀 Isolar Voz</span>
+                    </button>
+
+                    <div id="iso-result" class="result-box">
+                        <div>✨ VOZ ISOLADA</div>
+                        <audio id="iso-player" controls></audio>
+                    </div>
+                </div>
+            </div></fieldset></section>
+<section class="page xtts-page" id="page-xtts-library" data-title="Importar e converter"><h2>Importar e converter</h2><div class="xtts-gate" role="status"></div><fieldset class="xtts-controls" disabled><div class="panel tool-panel">
+                <div class="card-title">📚 Gerenciar Acervo</div>
+                <div data-columns>
+                    <div>
+                        <div class="card-title">Importar Nova Voz</div>
+                        <div>
+                            <input type="text" id="lib-upload-name" placeholder="Dar um nome (opcional)">
+                            <label>
+                                <input type="checkbox" id="lib-separate-audio">
+                                Separar voz/canto e fundo/trilha
+                            </label>
+                            <input type="file" id="lib-upload" accept="audio/*,video/*" style="display:none" onchange="uploadVoice()">
+                            <button class="btn primary" onclick="document.getElementById('lib-upload').click()">
+                                📁 Selecionar Arquivo
+                            </button>
+                            <p>Formatos aceitos: MP3, WAV, OGG, MP4, MKV...</p>
+                            <div id="upload-treatment-preview" class="result-box">
+                                <div data-columns>
+                                    <div>
+                                        <div>Voz / canto</div>
+                                        <audio id="upload-voice-preview" controls></audio>
+                                    </div>
+                                    <div>
+                                        <div>Fundo / trilha</div>
+                                        <audio id="upload-background-preview" controls></audio>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="card-title">Conversor Universal</div>
+                        <input type="text" id="conv-name" placeholder="Nome do arquivo final (opcional)">
+                        <input type="file" id="conv-file" accept="audio/*,video/*">
+                        <label>
+                            <input type="checkbox" id="conv-separate-audio">
+                            Separar voz/canto e fundo/trilha
+                        </label>
+                        <div>
+                            <select id="conv-format">
+                                <option value="wav">WAV (24kHz Mono)</option>
+                                <option value="mp3">MP3 (High Quality)</option>
+                                <option value="ogg">OGG (Vorbis)</option>
+                            </select>
+                            <select id="conv-speed">
+                                <option value="1.0">1.0x</option>
+                                <option value="1.2">1.2x</option>
+                                <option value="1.5">1.5x</option>
+                                <option value="0.8">0.8x</option>
+                            </select>
+                        </div>
+                        <div>
+                            <button class="btn primary" onclick="convertAudio(false)">
+                                <span>🔄 Baixar</span>
+                            </button>
+                            <button class="btn primary" onclick="convertAudio(true)">
+                                <span>💾 Salvar</span>
+                            </button>
+                        </div>
+                        <div id="library-treatment-preview" class="result-box">
+                            <div data-columns>
+                                <div>
+                                    <div>Voz / canto</div>
+                                    <audio id="library-voice-preview" controls></audio>
+                                </div>
+                                <div>
+                                    <div>Fundo / trilha</div>
+                                    <audio id="library-background-preview" controls></audio>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="card-title">✂️ Cortador de Áudio Visual</div>
+                        <div>Desenhe na linha do tempo para selecionar a parte que deseja salvar.</div>
+                        <input type="text" id="trim-name" placeholder="Nome final (opcional)">
+                        <input type="file" id="trim-file" accept="audio/*,video/*">
+
+
+                        <canvas id="trim-canvas" width="600" height="80"></canvas>
+                        <audio id="trim-audio-player" controls></audio>
+
+                        <div id="trim-display">
+                            Arraste no gráfico para selecionar uma área
+                        </div>
+
+                        <div>
+                            <label>O que fazer com a seleção em azul?</label>
+                            <select id="trim-action">
+                                <option value="keep">✅ EXTRAIR (Manter apenas a seleção azul e deletar o resto)</option>
+                                <option value="remove">❌ DELETAR (Apagar a seleção azul e manter o resto)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>
+                                <input type="checkbox" id="trim-vad" checked>
+                                🎙️ Limpar Silêncios e Ruídos (Silero VAD)
+                            </label>
+                        </div>
+                        <button class="btn primary" onclick="trimAudio()">
+                            <span>✂️ Cortar Seleção e Salvar</span>
+                        </button>
+                    </div>
+                </div>
+            </div></fieldset></section>
+<section class="page xtts-page" id="page-xtts-config" data-title="Configurar XTTS"><h2>Configurar XTTS</h2><div class="xtts-gate" role="status"></div><fieldset class="xtts-controls" disabled><div>
+            <div class="engine-stats" id="engine-stats">
+                <span class="engine-pill">Instâncias: —</span>
+                <span class="engine-pill">VRAM: --</span>
+                <span class="engine-pill">Por instância: —</span>
+            </div>
+            <div id="engine-note">
+                A quantidade de instâncias muda no próximo início do XTTS.
+            </div>
+        </div>
+        <div class="engine-controls">
+            <select id="engine-count-select">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+            </select>
+            <button class="mini-btn" onclick="saveEngineConfig()">Salvar configuração</button>
+        </div>
+    </fieldset></section>
+</main>
+    <footer>Central IA · Servidor local · v0.1.0</footer>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsModalTitle">
+  <div class="settings-head">
+    <div class="settings-head-mark" aria-hidden="true">⚙</div>
+    <div class="settings-head-text">
+      <span class="eyebrow">PREFERÊNCIAS E SERVIÇOS</span>
+      <h2 id="settingsModalTitle">Configurações</h2>
+      <p>Gerencie os motores sem sair da página atual.</p>
+    </div>
+    <button id="settingsClose" class="icon-btn" type="button" aria-label="Fechar configurações" title="Fechar">×</button>
+  </div>
+  <div class="button-row" aria-label="Ferramentas avançadas"><button class="btn secondary" data-goto="datasets">Coleções de áudio</button><button class="btn secondary" data-goto="treinamento">Preparação de amostras</button><button class="btn secondary" data-goto="benchmarks">Relatórios de testes</button><button class="btn secondary" data-goto="integracoes">Integrações</button><button class="btn secondary" data-goto="documentacao">Documentação</button></div><div id="settingsBody" class="settings-body"></div>
+  <div class="settings-foot"><span>◉ Abertura da Central não carrega modelos.</span><button id="settingsDone" type="button" class="btn secondary">Voltar à página</button></div>
+</dialog>
+<dialog id="configDialog"><form method="dialog" id="configForm" class="dialog-body">
+ <div class="dialog-head"><div><span class="eyebrow">MOTOR</span><h3 id="dialogTitle">Configurações</h3></div><button class="icon-btn" value="cancel" aria-label="Fechar">×</button></div>
+ <label>Porta local<input id="configPort" name="port" class="field" type="number" min="1024" max="65535" required></label>
+ <label>Executável<input id="configExe" name="executable" class="field" placeholder="Caminho completo"></label>
+ <label>Diretório do motor<input id="configCwd" name="cwd" class="field" placeholder="Diretório de trabalho"></label>
+ <label>Modelo (GGUF para Llama Server)<input id="configModel" name="model" class="field" placeholder="Caminho do arquivo modelo, se necessário"></label>
+ <div class="button-row"><button class="btn ghost" value="cancel">Cancelar</button><button id="saveConfig" class="btn primary" value="submit">Salvar configurações</button></div>
+ </form></dialog>
+<dialog id="logDialog"><div class="dialog-body"><div class="dialog-head"><h3>Log do motor</h3><button class="icon-btn" onclick="this.closest('dialog').close()">×</button></div><pre id="engineLog"></pre><button class="btn secondary" onclick="this.closest('dialog').close()">Fechar</button></div></dialog>
+</body></html>

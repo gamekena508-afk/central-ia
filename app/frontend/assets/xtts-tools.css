@@ -1,0 +1,33 @@
+.xtts-menu,.xtts-page [data-columns]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.xtts-menu button{min-height:48px;justify-content:flex-start}
+.xtts-controls{border:0;padding:0;margin:0;min-width:0}
+.xtts-gate{display:flex;align-items:center;gap:12px;margin:12px 0 18px;color:var(--muted)}
+.xtts-controls:disabled{opacity:.65;pointer-events:none}
+.tool-panel{min-width:0;margin-bottom:14px}
+.tool-panel>div,.tool-panel>label{margin-bottom:12px}
+.tool-panel .card-title{font-size:1rem;font-weight:650;margin-bottom:14px}
+.xtts-page input:not([type=checkbox]):not([type=radio]),.xtts-page select,.xtts-page textarea{width:100%;box-sizing:border-box;min-width:0;margin:5px 0 10px}
+.xtts-page input:not([type=range]),.xtts-page select,.xtts-page textarea,.xtts-page button:not(.btn){background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px}
+.xtts-page textarea{min-height:90px}
+.xtts-page svg{width:18px;height:18px}
+.xtts-page audio,.xtts-page canvas{max-width:100%}
+.xtts-voices{display:grid;gap:4px;max-height:320px;overflow:auto}
+.xtts-voices .voice-card{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--border);padding:6px 10px;overflow-wrap:anywhere;border-radius:6px;cursor:pointer}
+.xtts-voices .selected{border:2px solid var(--primary);background:var(--hover)}
+.xtts-page .result-box{display:none}
+.xtts-page .wave-mini{display:none}
+.xtts-page .voice-tag{font-size:.72rem;color:var(--muted)}
+.xtts-page .btn,.xtts-page .mini-btn{margin:3px}
+.xtts-controls:disabled :is(a,button,input,select,textarea){pointer-events:none}
+.xtts-page label{font-size:.87rem}
+.xtts-page .xtts-controls #trim-canvas{width:100%;background:#25262b}
+.xtts-page .xtts-controls .card-title ~ input[type=file]{display:block}
+@media(max-width:640px){.xtts-menu,.xtts-page [data-columns]{grid-template-columns:1fr}.xtts-gate{flex-wrap:wrap}}
+.lab-slider-labels,.lab-slider-header{display:flex;justify-content:space-between;gap:8px}
+.lab-slider-labels{font-size:.75rem;color:var(--muted)}
+.xtts-page .ytdl-fmt-card{display:flex;gap:10px;align-items:center;border:1px solid var(--border);padding:12px;border-radius:8px}
+.xtts-page .engine-stats{display:flex;gap:12px;flex-wrap:wrap}
+.xtts-menu button{white-space:normal;text-align:left}
+body:has(.xtts-page.active,#page-xtts.active) .system-bar,
+body:has(.xtts-page.active,#page-xtts.active) .models-bar{display:none}
+.xtts-page .xtts-controls .panel{padding:clamp(12px,2vw,24px)}

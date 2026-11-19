@@ -1,0 +1,13 @@
+/ambientes/
+/motores/
+/data/
+/docs/
+/README.local.md
+/scripts/*
+!/scripts/abrir_xtts.py
+!/scripts/gerar_audio.py
+.env
+.env.*
+*.local
+__pycache__/
+*.pyc
