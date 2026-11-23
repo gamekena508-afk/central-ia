@@ -10,7 +10,9 @@ import urllib.error
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = "http://127.0.0.1:8877"
+BASE = os.environ.get("CELIA_CENTRAL_IA_URL", "http://127.0.0.1:8877").rstrip("/")
+if BASE not in {"http://127.0.0.1:8877", "http://127.0.0.1:8878", "http://localhost:8877", "http://localhost:8878"}:
+    raise ValueError("Central IA deve usar loopback local nas portas de produção/teste")
 
 
 def ensure_central():

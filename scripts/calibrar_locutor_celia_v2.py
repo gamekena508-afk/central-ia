@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "ambientes/qwen3-tts-addon"))
 from resemblyzer import VoiceEncoder, preprocess_wav
 
-REF = ROOT / "motores/coqui-tts-server/reference_voices/celia-oficial-v2.wav"
+REF = ROOT / "data/referencias-voz/oficiais-xtts-migradas/celia-oficial-v2.wav"
 BENCH = ROOT / "data/experimentos/benchmarks/celia-piper-expressivo-v1/20261118"
 OUT = ROOT / "data/experimentos/datasets/celia/piper-expressivo-v1-v2/auto-qwen/celiaspeaker-calibration.json"
 

@@ -1,6 +1,6 @@
 /* Central IA — frontend dependency-free. No automatic engine startup. */
 "use strict";
-const state={page:"inicio",engineType:"TTS",engines:[],telemetry:null,voices:[],fusions:[],datasets:[],benchmarks:[],training:null,selected:new Set(),fusionLimit:50,benchmarkLimit:60,token:null};
+const state={page:"inicio",engineType:"TTS",engines:[],telemetry:null,voices:[],fusions:[],datasets:[],benchmarks:[],training:null,selected:new Set(),fusionLimit:50,benchmarkLimit:12,token:null};
 const $=(s,root=document)=>root.querySelector(s);
 const $$=(s,root=document)=>Array.from(root.querySelectorAll(s));
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -41,7 +41,8 @@ function navigate(page){
   if(page==="fusoes")loadFusions();
   if(page==="datasets")loadDatasets();
   if(page==="treinamento")loadTraining();
-  if(page==="benchmarks")loadBenchmarks();
+  if(page==="benchmarks"||page==="inicio")loadBenchmarks();
+  if(page==="benchmarks")loadCeliaDatasetProgress();
   if(page==="documentacao")loadBackup();
   if(page==="configuracoes")loadEngines();
   if(page.startsWith("xtts-")){ studioStatus(); refreshXtts(); }
@@ -321,19 +322,87 @@ async function loadTraining(){
     await loadDatasets();
   }catch(e){toast(e.message,true);}
 }
+function benchmarkTimestamp(b){
+  const stamp=Number(b.modified_at)||0;
+  if(stamp>0)return stamp;
+  const d=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(b.date||""));
+  return d?Date.UTC(Number(d[3]),Number(d[2])-1,Number(d[1]))/1000:0;
+}
+const CELIA_LAB_URL="/assets/benchmarks/celia-voice-lab/index.html";
 async function loadBenchmarks(){
-  try{state.benchmarks=await request("/api/benchmarks");renderBenchmarks();}
+  try{
+    const raw=await request("/api/benchmarks");
+    const previews=await request("/assets/benchmarks/gallery-manifest.json").catch(()=>({reports:{}}));
+    const top=Math.max(0,...raw.map(benchmarkTimestamp));
+    const celiaLab={
+      name:"Célia Voice Lab · Benchmark unificado",
+      category:"TTS",date:"22/11/2026",modified_at:top+1,
+      size:0,path:"virtual:/celia-voice-lab",
+      url:CELIA_LAB_URL
+    };
+    const biometria={
+      name:"Similaridade Vocal — XTTS vs 6 Encoders",
+      category:"TTS",date:"22/11/2026",modified_at:top+2,
+      size:0,path:"virtual:/similaridade-vocal-encoders",
+      url:"/api/benchmarks/local/similaridade-vocal-encoders/index.html"
+    };
+    state.benchmarks=[{name:"Replicando Fusão OmniVoice",category:"TTS",date:"22/11/2026",modified_at:top+3,size:0,path:"virtual:/replicando-fusao-omnivoice",url:"/assets/benchmarks/replicando-fusao-omnivoice/index.html"},biometria,celiaLab,...raw.filter(b=>
+      !b.url?.includes("/celia-90k/index.html")&&!b.url?.includes("/celia-classic/index.html")&&!b.url?.includes("/celia-voice-lab/"))]
+      .map(b=>({...b,preview:(previews.reports||{})[b.path]?.preview||null}));
+    renderBenchmarks();
+    const latest=state.benchmarks[0],button=$("#openLatestBenchmark");
+    if(button){
+      button.textContent=latest?latest.name+" · "+latest.date+" — Abrir":"Nenhum benchmark disponível";
+      button.disabled=!latest;
+    }
+  }
   catch(e){toast(e.message,true);}
+}
+async function loadCeliaDatasetProgress(){
+  try{
+    const p=await request("/api/celia-dataset-progress");
+    if(!p.available){$("#celiaDatasetStatus").textContent=p.message||"Estado indisponível";return;}
+    $("#celiaDatasetSelected").textContent=Number(p.selected).toLocaleString("pt-BR");
+    $("#celiaDatasetTarget").textContent=Number(p.target).toLocaleString("pt-BR");
+    $("#celiaDatasetAttempted").textContent=Number(p.attempted).toLocaleString("pt-BR");
+    $("#celiaDatasetQualified").textContent=Number(p.qualified_total).toLocaleString("pt-BR");
+    const percent=p.target?Math.min(100,100*p.selected/p.target):0;
+    $("#celiaDatasetProgressBar").style.width=percent+"%";
+    $("#celiaDatasetProgressBar").setAttribute("aria-valuenow",String(Math.round(percent)));
+    $("#celiaDatasetStatus").textContent=p.status==="generating"?"Gerando":"Status: "+p.status;
+    $("#celiaDatasetDetail").textContent=p.detail||"Sem item atual informado";
+    const updated=p.updated_at?new Date(p.updated_at):null;
+    $("#celiaDatasetUpdated").textContent=updated&&!Number.isNaN(updated.valueOf())?"Atualizado às "+updated.toLocaleTimeString("pt-BR"):"Horário indisponível";
+    const classes=Object.entries(p.by_class||{});
+    $("#celiaDatasetClasses").innerHTML=classes.map(([name,counts])=>'<div class="panel"><b>'+esc(name)+'</b><p>'+Object.values(counts).reduce((sum,value)=>sum+Number(value||0),0)+' selecionado(s)</p></div>').join("");
+  }catch(e){$("#celiaDatasetStatus").textContent="Sem atualização";console.error(e);}
 }
 function renderBenchmarks(){
   const q=$("#benchmarkSearch").value.toLowerCase().trim(),f=$("#benchmarkFilter").value;
-  const items=state.benchmarks.filter(b=>b.name.toLowerCase().includes(q)&&(f==="all"||b.category===f));
+  const items=state.benchmarks.filter(b=>b.name.toLowerCase().includes(q)&&(f==="all"||b.category===f))
+    .sort((a,b)=>benchmarkTimestamp(b)-benchmarkTimestamp(a)||a.name.localeCompare(b.name));
   $("#benchmarkTotal").textContent=items.length+" relatório(s)";
-  $("#benchmarkGrid").innerHTML=items.slice(0,state.benchmarkLimit).map(b=>
-    '<a class="benchmark-card" href="/api/benchmarks/view?path='+encodeURIComponent(b.path)+'" target="_blank" rel="noopener noreferrer">'+
-    '<div class="benchmark-cover">'+(b.category==="TTS"?"◖":b.category==="ASR"?"▣":"▥")+'</div><b title="'+esc(b.name)+'">'+esc(b.name)+'</b>'+
-    '<small>'+esc(b.category)+' • '+esc(b.date)+' • '+bytes(b.size)+'</small></a>').join("")+
-    (items.length>state.benchmarkLimit?'<button class="btn secondary" id="moreBenchmarks">Mostrar mais '+Math.min(60,items.length-state.benchmarkLimit)+' relatórios</button>':"");
+  const shown=items.slice(0,state.benchmarkLimit);
+  $("#benchmarkGrid").innerHTML=shown.map((b,i)=>{
+    const url=b.url||("/api/benchmarks/view?path="+encodeURIComponent(b.path));
+    const label=b.category==="TTS"?"Áudio e voz":b.category==="ASR"?"Transcrição":"Modelos e análise";
+    const subtitle=b.name.toLowerCase().includes("celia")||b.name.toLowerCase().includes("célia")?"Experimento da Célia":label;
+    return '<a class="benchmark-card benchmark-visual-card" href="'+esc(url)+'" data-benchmark-name="'+esc(b.name)+'" aria-label="Abrir relatório '+esc(b.name)+'">'+
+      '<div class="benchmark-preview" aria-hidden="true">'+
+        (b.preview?'<img class="benchmark-preview-img" src="'+esc(b.preview)+'" loading="lazy" alt="">':
+          '<div class="benchmark-preview-fallback"><span>'+esc(b.category)+'</span><strong>'+esc(b.name)+'</strong><small>Relatório · '+esc(b.date)+'</small></div>')+
+        '<span class="benchmark-preview-shine"></span>'+
+      '</div>'+
+      '<div class="benchmark-visual-details"><div class="benchmark-visual-meta"><span class="benchmark-category">'+esc(b.category)+'</span>'+
+        (i===0&&!q&&f==="all"?'<span class="benchmark-newest">Mais recente</span>':'')+
+        '<span class="benchmark-date">'+esc(b.date)+'</span></div>'+
+        '<b class="benchmark-visual-title">'+esc(b.name)+'</b>'+
+        '<p class="benchmark-visual-subtitle">'+esc(subtitle)+'</p>'+
+        '<span class="benchmark-visual-bottom"><small>'+bytes(b.size)+' · Prévia real do relatório</small><strong>Explorar relatório →</strong></span>'+
+      '</div></a>';
+  }).join("")+
+    (items.length>shown.length?'<button class="btn secondary benchmark-more" id="moreBenchmarks">Mostrar mais '+Math.min(12,items.length-shown.length)+' relatórios</button>':"")+
+    (!items.length?'<p class="benchmark-gallery-empty">Nenhum relatório encontrado para esses filtros.</p>':"");
 }
 async function loadBackup(){
   try{
@@ -355,6 +424,7 @@ function wire(){
   $("#settingsDone").addEventListener("click",()=>settings.close());
   settings.addEventListener("click",event=>{if(event.target===settings)settings.close();});
   $$("[data-nav]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.nav)));
+  if(!window.celiaDatasetPoll){window.celiaDatasetPoll=setInterval(()=>{if(state.page==="benchmarks")loadCeliaDatasetProgress();},5000);}
   $$("[data-goto]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.goto)));
   $("#settingsShortcut").addEventListener("click",()=>navigate("configuracoes"));
   $("#themeToggle").addEventListener("click",()=>{
@@ -385,12 +455,18 @@ function wire(){
     submit.disabled=true;
     $("#speechStatus").textContent="Gerando fala no OmniVoice…";
     $("#speechResult").classList.add("hidden");
+    $("#speechAttemptLog").classList.add("hidden");
+    $("#speechAudio").removeAttribute("src");
     try{
-      const result=await request("/api/speech",{method:"POST",body:{channel,language,text:$("#speechText").value,speed:$("#omniSpeed").valueAsNumber||null,seed:$("#omniSeed").valueAsNumber,num_step:$("#omniSteps").valueAsNumber,guidance_scale:$("#omniGuidance").valueAsNumber}});
+      const result=await request("/api/speech",{method:"POST",body:{channel,language,text:$("#speechText").value,speed:$("#omniSpeed").valueAsNumber||null,emotion:null}});
+      const audits=(result.evaluations||[]).map(item=>`Tentativa ${item.attempt}: ${item.role} · seed ${item.seed} · ECAPA ${typeof item.similarity==="number"?item.similarity.toFixed(4):"não medido"} · ${item.approved?"APROVADO":"REPROVADO"}`).join("\n");
+      $("#speechAttemptLog").textContent=audits||"Nenhuma tentativa registrada";
+      $("#speechAttemptLog").classList.remove("hidden");
+      if(result.status!=="APPROVED"||!result.url){throw new Error(result.detail||"Não consegui gerar um áudio com similaridade aprovada após quatro tentativas.");}
       $("#speechAudio").src=result.url;
       $("#speechDownload").href=result.url;
       $("#speechResult").classList.remove("hidden");
-      $("#speechStatus").textContent=result.duration.toFixed(1)+" s · "+result.reference;
+      $("#speechStatus").textContent=result.duration.toFixed(1)+" s · ECAPA "+Number(result.similarity_ecapa).toFixed(4)+" ≥ "+Number(result.threshold).toFixed(2)+" · Seed "+result.seed+" · "+result.attempts+" tentativa(s) · 10 steps";
     }catch(error){$("#speechStatus").textContent=error.message;}
     finally{submit.disabled=false;}
   });
@@ -429,9 +505,33 @@ function wire(){
   $("#trainingForm").addEventListener("submit",e=>{
     e.preventDefault();run(async()=>{const d=$("#trainingDataset").value;if(!d)throw new Error("Selecione um dataset");await request("/api/training/prepare",{method:"POST",body:{engine:$("#trainingEngine").value,dataset:d}});toast("Job preparado. Treinamento NÃO iniciado.");await loadTraining();});
   });
-  $("#benchmarkSearch").addEventListener("input",()=>{state.benchmarkLimit=60;renderBenchmarks();});
-  $("#benchmarkFilter").addEventListener("change",()=>{state.benchmarkLimit=60;renderBenchmarks();});
-  $("#benchmarkGrid").addEventListener("click",e=>{if(e.target.closest("#moreBenchmarks")){state.benchmarkLimit+=60;renderBenchmarks();}});
+  // Todo relatório abre em uma NOVA ABA (sem iframe). O cache é evitado só para o relatório da Célia.
+  function openBenchmark(url,title){
+    const target=url.includes("/celia-voice-lab/")?url.split("?")[0]+"?v="+Date.now():url;
+    const win=window.open(target,"_blank","noopener");
+    if(!win)toast("O navegador bloqueou a nova aba. Permita pop-ups para 127.0.0.1:8877.",true);
+  }
+  $("#benchmarkGrid").addEventListener("click",e=>{
+    const link=e.target.closest("a.benchmark-card");
+    if(!link)return;
+    e.preventDefault();
+    openBenchmark(link.href,link.dataset.benchmarkName);
+  });
+  $("#openLatestBenchmark").addEventListener("click",()=>{
+    navigate("benchmarks");
+    const first=$("#benchmarkGrid a.benchmark-card");
+    if(first)first.click();
+    else loadBenchmarks().then(()=>$("#benchmarkGrid a.benchmark-card")?.click());
+  });
+  $("#closeBenchmark").addEventListener("click",()=>{
+    $("#benchmarkFrame").removeAttribute("src");
+    $("#benchmarkViewer").hidden=true;
+    $("#benchmarkGallery").hidden=false;
+    $("#benchmarkGallery").scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  $("#benchmarkSearch").addEventListener("input",()=>{state.benchmarkLimit=12;renderBenchmarks();});
+  $("#benchmarkFilter").addEventListener("change",()=>{state.benchmarkLimit=12;renderBenchmarks();});
+  $("#benchmarkGrid").addEventListener("click",e=>{if(e.target.closest("#moreBenchmarks")){state.benchmarkLimit+=12;renderBenchmarks();}});
   $$("[data-copy]").forEach(b=>b.addEventListener("click",()=>{const txt=$(b.dataset.copy).textContent;navigator.clipboard.writeText(txt).then(()=>toast("Copiado")).catch(()=>toast("Não foi possível copiar",true));}));
   $("#revealToken").addEventListener("click",()=>run(async()=>{const data=await request("/api/access");state.token=data.token;$("#agentToken").textContent=state.token;$("#agentToken").classList.remove("hidden");$("#copyToken").classList.remove("hidden");toast("Token exibido localmente. Não compartilhe.");}));
   $("#copyToken").addEventListener("click",()=>{navigator.clipboard.writeText(state.token||"").then(()=>toast("Token copiado"));});
@@ -442,6 +542,12 @@ async function init(){
   wire();
   navigate(location.hash.replace("#","")||"inicio");
   await Promise.all([loadTelemetry(),loadEngines()]);
+  const benchmarkLink=new URLSearchParams(location.search).get("benchmark");
+  if(["celia-90k","celia-classic","celia-voice-lab"].includes(benchmarkLink)){
+    // Links antigos (?benchmark=celia-90k|celia-classic) levam ao relatório único.
+    location.replace(CELIA_LAB_URL+"?v="+Date.now());
+    return;
+  }
   if(state.page==="estudio" && new URLSearchParams(location.search).get("xtts")==="1"){
     navigate("xtts");
   }

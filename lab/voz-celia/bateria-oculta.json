@@ -1,0 +1,19 @@
+{
+ "versao": "bateria-voz-celia-v1-mini-oculta",
+ "aviso": "NAO usar para ajustar parametros. Cada leitura deve ser registrada (bateria.py --oculto).",
+ "oculto": [
+  {"id":"oc-pt-curto-01","lang":"pt","cat":"pt_curto","text":"Opa, achei!"},
+  {"id":"oc-pt-curto-02","lang":"pt","cat":"pt_curto","text":"Espera um instante, por favor."},
+  {"id":"oc-pt-medio-01","lang":"pt","cat":"pt_medio","text":"Eu gravei essa parte duas vezes porque a primeira ficou com um barulho estranho."},
+  {"id":"oc-pt-medio-02","lang":"pt","cat":"pt_medio","text":"A live de hoje vai ser tranquila, só conversa e uns jogos antigos."},
+  {"id":"oc-pt-longo-01","lang":"pt","cat":"pt_longo","text":"Se eu falar devagar demais o chat se cansa, e se eu falar rápido demais ninguém entende, então o ideal é achar um ritmo no meio que pareça natural para quem está ouvindo há horas."},
+  {"id":"oc-pt-entonacao-01","lang":"pt","cat":"entonacao","text":"Sério mesmo que você esqueceu de salvar o jogo?"},
+  {"id":"oc-pt-entonacao-02","lang":"pt","cat":"entonacao","text":"Que lindo, adorei o presente!"},
+  {"id":"oc-pt-numeros-01","lang":"pt","cat":"numeros","text":"O vídeo tem 3 minutos e 40 segundos, e já passou de 2.500 visualizações."},
+  {"id":"oc-pt-numeros-02","lang":"pt","cat":"numeros","text":"Marquei para o dia 5 de dezembro, às 8h30."},
+  {"id":"oc-pt-risada-01","lang":"pt","cat":"risada","text":"Ai, ai, eu não posso com você! Haha!"},
+  {"id":"oc-en-01","lang":"en","cat":"ingles","text":"Give me a second, I think I found the problem."},
+  {"id":"oc-es-01","lang":"es","cat":"espanhol","text":"Gracias por estar aquí, de verdad."},
+  {"id":"oc-ja-01","lang":"ja","cat":"japones","text":"ありがとう、またあとで会いましょう。"}
+ ]
+}

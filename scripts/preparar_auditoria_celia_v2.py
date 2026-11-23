@@ -14,9 +14,9 @@ import wave
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = Path(r"C:\Users\nasci\Documents\Celia\Codigo\Celia\var\training-assets\tts")
+SOURCE = Path(r"C:\Users\nasci\Documents\Projetos\celia-resgate-20261122\memoria-e-treino\Celia-var\training-assets\tts")
 BENCH = ROOT / "data/experimentos/benchmarks/celia-piper-expressivo-v1/20261118"
-REF = ROOT / "motores/coqui-tts-server/reference_voices/celia-oficial-v2.wav"
+REF = ROOT / "data/referencias-voz/oficiais-xtts-migradas/celia-oficial-v2.wav"
 OUT = ROOT / "data/experimentos/datasets/celia/piper-expressivo-v1-v2/auditoria-20261119"
 REF_HASH = "578ff1ec7a7f26c60be866053e8c01d1e023d7e29b44a2c0dfbd5284b6a6b6ba"
 PRIVATE = re.compile(r"[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}|\b(?:\+55\s*)?\(?\d{2}\)?\s*9?\d{4}[-\s]?\d{4}\b")

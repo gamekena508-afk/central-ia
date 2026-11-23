@@ -32,9 +32,9 @@ for folder in ["referencias-voz/favoritos", "experimentos/fusoes",
 
 def default_engines():
     return [
-      {"id":"xtts","name":"XTTS / Voice Forge","type":"TTS","kind":"xtts",
+      {"id":"xtts","name":"XTTS (APOSENTADO — quarentena raiz)","type":"LEGADO","kind":"retired",
        "port":8000,"cwd":str(VOICE),"executable":str(VOICE/".venv-win"/"Scripts"/"python.exe"),
-       "model":"","health_path":"/health","note":"Interface Voice Forge disponível ao ligar o servidor."},
+       "model":"","health_path":"/health","note":"Motor aposentado e arquivado em Documents/_QUARENTENA. Inicialização bloqueada."},
       {"id":"omni","name":"OmniVoice","type":"TTS","kind":"omni",
        "port":8002,"cwd":str(Path(__file__).parent),"executable":str(ROOT/"ambientes"/"celia-omni-win"/"Scripts"/"python.exe"),"model":str(OMNI/"models"),"health_path":"/health",
        "note":"Síntese local por canal. O modelo carrega na primeira fala."},
@@ -99,7 +99,7 @@ class EngineManager:
         self.lock=threading.RLock()
     def list(self):
         with self.lock:
-            return [self.status(id) for id in self.engines]
+            return [self.status(id) for id, engine in self.engines.items() if engine["kind"] != "retired"]
     def status(self,id):
         e=self.engines.get(id)
         if not e: raise KeyError("Motor desconhecido")
@@ -118,7 +118,7 @@ class EngineManager:
         else:
             state="Desligado"
             owner=None
-        configured=e["kind"]!="unconfigured" and bool(e["executable"]) and Path(e["executable"]).exists()
+        configured=e["kind"] not in {"unconfigured","retired"} and bool(e["executable"]) and Path(e["executable"]).exists()
         if e["kind"]=="llama": configured=configured and bool(e["model"]) and Path(e["model"]).is_file()
         loaded=bool(health.get("engine_loaded",True)) if health and isinstance(health,dict) else False
         return {**e,"state":state,"owner":owner,"configured":configured,
@@ -128,6 +128,7 @@ class EngineManager:
         with self.lock:
             e=self.engines.get(id)
             if e is None:raise KeyError("Motor desconhecido")
+            if e["kind"]=="retired":raise ValueError("Motor aposentado: configuração bloqueada")
             p=self.owned.get(id)
             if p and p.poll() is None:raise ValueError("Desligue este processo antes de alterar configurações")
             clean={}
@@ -149,6 +150,7 @@ class EngineManager:
         with self.lock:
             e=self.engines.get(id)
             if not e:raise KeyError("Motor desconhecido")
+            if e["kind"]=="retired":raise ValueError("Motor aposentado: somente OmniVoice pode iniciar. XTTS na quarentena raiz.")
             if e["kind"]=="unconfigured":raise ValueError("Adaptador ainda não configurado: "+e["note"])
             p=self.owned.get(id)
             if p and p.poll() is None:return self.status(id)
@@ -163,6 +165,8 @@ class EngineManager:
             port=str(e["port"])
             env=os.environ.copy()
             env["PYTHONUNBUFFERED"]="1"
+            if e["kind"]=="retired":
+                raise ValueError("Motor aposentado")
             if e["kind"]=="xtts":
                 args=[str(exe),"-m","uvicorn","server:app","--host","127.0.0.1","--port",port]
                 env["COQUI_TOS_AGREED"]="1"
@@ -170,6 +174,8 @@ class EngineManager:
                 env["CENTRAL_WORKER_KEY"]=self.worker_key
                 env["CENTRAL_OMNI_MODEL"]=e["model"]
                 env["HF_HUB_OFFLINE"]="1"
+                omni_source=str(OMNI/"source")
+                env["PYTHONPATH"]=omni_source+os.pathsep+env.get("PYTHONPATH","")
                 args=[str(exe),"-m","uvicorn","omni_worker:app","--host","127.0.0.1","--port",port]
             elif e["kind"]=="llama":
                 model=Path(e["model"])

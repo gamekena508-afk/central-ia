@@ -23,19 +23,19 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 import torch
-from omnivoice import OmniVoice
 
 ROOT = Path(__file__).resolve().parents[1]
 # Apenas Resemblyzer vem do addon. NÃO antecipar transformers do Qwen ao OmniVoice.
 sys.path.append(str(ROOT / "ambientes/qwen3-tts-addon"))
 from resemblyzer import VoiceEncoder, preprocess_wav
+from celia_omni_gpu_slot import SlotBusy, gpu_slot
 
 DATA = ROOT / "data/experimentos/datasets/celia/piper-expressivo-v1-v2"
 AUDIT = DATA / "auditoria-20261119/roteiros-existentes.jsonl"
 OUT = DATA / "auto-omni"
 WAV_DIR = OUT / "wav"
 MODEL = ROOT / "motores/omnivoicev2/models"
-REF = ROOT / "motores/coqui-tts-server/reference_voices/celia-oficial-v2.wav"
+REF = ROOT / "data/referencias-voz/oficiais-xtts-migradas/celia-oficial-v2.wav"
 REF_HASH = "578ff1ec7a7f26c60be866053e8c01d1e023d7e29b44a2c0dfbd5284b6a6b6ba"
 REF_TEXT = ("Eu percebi uma coisa curiosa enquanto estava observando aquilo. "
             "Todo mundo parecia preocupado com o mesmo problema, mas ninguém estava prestando "
@@ -106,12 +106,14 @@ def transcribe(path):
 
 def script_queue(limit):
     scripts = load_rows(AUDIT)
+    benchmark = {tuple(tokens(re.sub(r"\[[^\]]+\]", "", row["text"])))
+                 for row in load_rows(AUDIT.with_name("benchmark-v2-qc.jsonl"))}
     seen, result = set(), []
     for row in scripts:
         text = str(row.get("text_original") or "").strip()
         tid = row.get("id")
         ntext = " ".join(tokens(text))
-        if not tid or not ntext or ntext in seen or row.get("provisional_flags"):
+        if not tid or not ntext or ntext in seen or tuple(ntext.split()) in benchmark or row.get("provisional_flags"):
             continue
         if not 28 <= len(text) <= 175 or len(tokens(text)) < 5 or "|" in text or "\n" in text:
             continue
@@ -140,6 +142,8 @@ def check():
     return threshold
 
 def run(args):
+    from omnivoice import OmniVoice
+
     torch.set_num_threads(4)
     threshold = check()
     selected = script_queue(args.limit)
@@ -148,13 +152,17 @@ def run(args):
     previous = load_rows(OUT / "generation.jsonl")
     latest = {r["id"]: r for r in previous}
     good = {r["id"] for r in latest.values() if r.get("status") == "qa_pass" and
-            Path(r.get("wav") or "-").is_file()}
+            Path(r.get("wav") or "-").is_file() and hash_file(Path(r["wav"])) == r.get("wav_sha256")}
     todo = [r for r in selected if "omni_"+r["id"] not in good and
-            latest.get("omni_"+r["id"],{}).get("status") not in ("qa_review", "qa_pass")]
+            latest.get("omni_"+r["id"],{}).get("status") != "qa_review"]
     if args.pilot:
         todo = todo[:1]
     WAV_DIR.mkdir(parents=True, exist_ok=True)
+    generation_id = uuid.uuid4().hex
+    yield_request = OUT / "yield-to-piper"
+    yielded = False
     save_state(status="loading_omnivoice", teacher="k2-fsa/OmniVoice", reference_hash=REF_HASH,
+               generation_id=generation_id,
                intent="private_noncommercial_experiment", scripts_total=len(selected),
                qa_pass_count=len(good), previous_attempts=len(previous), target=args.target)
     wait = 0
@@ -174,10 +182,15 @@ def run(args):
     faults = 0
     attempted = 0
     for idx,row in enumerate(todo):
+        if yield_request.exists() and yield_request.read_text(encoding="utf-8") == generation_id:
+            yielded = True
+            break
         if len(good) >= args.target:
             break
         sid = "omni_"+row["id"]
         wav = WAV_DIR/(sid+".wav")
+        if wav.exists():
+            wav = WAV_DIR / f"{sid}-{uuid.uuid4().hex[:12]}.wav"
         raw = row["text_original"].strip()
         record = {"id":sid,"source_script_id":row["id"],"text":raw,
                   "text_sha256":row["text_sha256"],"engine":"OmniVoice official-v1",
@@ -197,9 +210,11 @@ def run(args):
                                        position_temperature=5.0,class_temperature=0.0)
             pcm = np.asarray(audio[0],dtype=np.float32).reshape(-1)
             sr = 24000
-            if pcm.size < sr:
+            if pcm.size < sr or not np.isfinite(pcm).all() or np.max(np.abs(pcm)) < 0.001:
                 raise ValueError("WAV curto/vazio")
-            sf.write(str(wav),pcm,sr,subtype="PCM_16")
+            temporary = wav.with_suffix(".part.wav")
+            sf.write(str(temporary),pcm,sr,subtype="PCM_16")
+            os.replace(temporary, wav)
             duration = len(pcm)/sr
             clipping = float(np.mean(np.abs(pcm)>=0.998))
             record.update(wav=str(wav),wav_sha256=hash_file(wav),
@@ -210,7 +225,9 @@ def run(args):
             vec = encoder.embed_utterance(preprocess_wav(wav))
             cosine = float(np.dot(v2,vec))
             valid = cosine>=threshold and wer<=0.15 and duration<=20.0 and clipping<0.002
-            record.update(asr=heard, wer=round(wer,5), speaker_cosine=round(cosine,5),
+            expected_chars, heard_chars = "".join(tokens(raw)), "".join(tokens(heard))
+            cer = distance(expected_chars, heard_chars) / max(1, len(expected_chars))
+            record.update(asr=heard, wer=round(wer,5), cer=round(cer,5), speaker_cosine=round(cosine,5),
                           speaker_threshold=threshold,
                           status="qa_pass" if valid else "qa_review",
                           human_review="PENDING")
@@ -236,7 +253,8 @@ def run(args):
     latest=load_rows(OUT/"generation.jsonl")
     final={r["id"]:r for r in latest}
     passed=[r for r in final.values() if r.get("status")=="qa_pass" and Path(r.get("wav") or "-").is_file()]
-    save_state(status="pilot_done" if args.pilot else "generation_complete",
+    status = "generation_paused_for_training" if yielded else "generation_complete"
+    save_state(status="pilot_done" if args.pilot else status,
                qa_pass_count=len(passed),attempted_total=len(latest),
                passed_seconds=round(sum(r.get("duration_s",0) for r in passed),2),
                scripts_total=len(selected))
@@ -250,7 +268,11 @@ if __name__ == "__main__":
     parser.add_argument("--pilot",action="store_true")
     args=parser.parse_args()
     try:
-        sys.exit(run(args))
+        with gpu_slot(OUT):
+            sys.exit(run(args))
+    except SlotBusy as exc:
+        print(str(exc), flush=True)
+        sys.exit(2)
     except Exception as exc:
         save_state(status="blocked",error=str(exc)[:900])
         print("OMNI_BLOCKED",str(exc),flush=True)

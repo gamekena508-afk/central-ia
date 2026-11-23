@@ -1,5 +1,101 @@
 # Central IA
 
+## Guia rápido para operar voz, similaridade e seeds
+
+A Central IA usa **OmniVoice V2 (10 passos)**, **Codebooks** na Célia (referências Célia V2 + Blondie, alpha 0,75), **ECAPA-TDNN / wespeaker-ecapa512** e até **quatro tentativas adaptativas de seeds por fala**. O motor XTTS foi movido à quarentena raiz; suas medições antigas são preservadas como histórico.
+
+**Gerar um WAV** (PowerShell na raiz do projeto):
+```powershell
+python scripts/gerar_audio.py celia pt "Oi, turma! Uma nova história começou."
+```
+
+A resposta contém `status`, `path`, `seed`, `similarity_ecapa`, `steps`, `attempts` e `evaluations`. O gate reprova WAV inválido ou ECAPA abaixo de **0,60**; após até quatro tentativas, retorna `NO_APPROVED_AUDIO` sem liberar áudio. Similaridade é **um filtro**, não aprovação auditiva de dicção, WER ou qualidade de fusão.
+
+**Inspecionar seeds:** os arquivos `observations.jsonl` (tentativas), `seed-ranking.json` (aprovação, média ECAPA e estado) e `seed-blocklist.json` (bloqueios) ficam em `data/omnivoice/seed-intelligence/<fingerprint>/<idioma>/<tag>/`.
+
+```powershell
+Get-ChildItem data/omnivoice/seed-intelligence -Recurse -Filter seed-ranking.json |
+  ForEach-Object { (Get-Content $_.FullName -Raw | ConvertFrom-Json).items |
+    Select-Object seed,evaluations,approval_rate,similarity_mean,state }
+```
+
+**Documentação por tarefa:**
+- [Manual completo: gerar, medir WAV, reprovar, regenerar, ranking e score](docs/GUIA-OPERACIONAL-VOZ-OMNIVOICE-CODEBOOKS-ECAPA-SEEDS.md)
+- [Aplicativo: API, worker, filas de geração e ECAPA](app/README.md)
+- [Laboratório: fusão Codebooks, benchmarks A/B, score e WER](lab/replicando-fusao-omnivoice/README.md)
+- [Resultado de implementação, testes e quarentena](docs/RESULTADO-IMPLEMENTACAO-OMNIVOICE-CODEBOOKS-20261122.md)
+- [Central IA local](http://127.0.0.1:8877/) · [Benchmark de fusão](http://127.0.0.1:8877/assets/benchmarks/replicando-fusao-omnivoice/index.html)
+
+Os trechos históricos abaixo não substituem o procedimento vigente.
+
+## Manual de voz — geração, biometria, reprovação, score e seeds
+
+**[Guia operacional completo](docs/GUIA-OPERACIONAL-VOZ-OMNIVOICE-CODEBOOKS-ECAPA-SEEDS.md)** — comandos de geração, consulta da similaridade ECAPA, critérios de reprovação, regeneração limitada a quatro tentativas, ranking de seeds, logs, reavaliação do benchmark e caminhos da quarentena XTTS. Este é o procedimento vigente; seções históricas abaixo não substituem o guia.
+
+
+## Migração concluída — OmniVoice Codebooks + ECAPA e XTTS em quarentena (22/11/2026)
+
+**Status operacional confirmado:** Central IA reiniciada na porta **8877**, worker **OmniVoice 8002** ativo, motor XTTS **8000 desligado**. A API de motores lista OmniVoice como único TTS configurado e não mostra XTTS. O diretório `motores/coqui-tts-server` não existe mais: foi movido para `C:\Users\nasci\Documents\_QUARENTENA\xtts-central-ia-20261122\coqui-tts-server`. Nenhum arquivo foi apagado.
+
+**Célia V02 real:** `TTSEngine.generate_audio` gerou e validou WAV através da Central IA **oficial 8877** com fusão **OmniVoice Codebooks**, **10 passos**, até **4 seeds adaptativas**, gate **ECAPA-TDNN `wespeaker-ecapa512`** (corte operacional 0,60). Teste final: `APPROVED` na **3ª tentativa**, seed `845655133`, ECAPA **0,610662**. A primeira geração de teste em 8878 também aprovou, com 0,703671. A comparação auditiva escolheu Codebooks; SLERP e LERP foram reprovados, e concatenação foi inferior.
+
+**Referências e biometria:** 931 arquivos de referência foram copiados para `data/referencias-voz/oficiais-xtts-migradas`, **todos verificados por SHA-256** (621.351.411 bytes). O score oficial de novas fusões utiliza ECAPA; 162/162 WAVs Codebooks femininos e 30/30 masculinos foram avaliados. Scores XTTS antigos permanecem nos JSONs **somente como histórico**. Os scripts XTTS de score/gate antigos foram copiados à quarentena. Seeds reais são persistidas em `data/omnivoice/seed-intelligence`, com 8 registros verificados, ranking e bloqueios.
+
+**Provas e rastreabilidade:** `docs/RESULTADO-IMPLEMENTACAO-OMNIVOICE-CODEBOOKS-20261122.md`; `docs/PLANO-FINAL-OMNIVOICE-CELIA-XTTS-QUARENTENA-20261122.md` é o plano histórico executado. **Limite de confiança:** aprovação ECAPA não substitui a escuta humana; o corte 0,60 para fusão continua operacional/provisório.
+
+---
+
+## Histórico de implantação (já executado) — Plano de integração OmniVoice
+
+> **Atenção:** os parágrafos seguintes registram o estado anterior ao corte. O serviço oficial já foi reiniciado e testado com OmniVoice Codebooks/ECAPA. Para operar, consulte o [manual vigente](docs/GUIA-OPERACIONAL-VOZ-OMNIVOICE-CODEBOOKS-ECAPA-SEEDS.md).
+
+## Plano de integração OmniVoice / Célia V02 — perfil 10 steps com seedmap
+
+**Implementação local instalada em código (testes automatizados aprovados; worker já em execução deve ser reiniciado para carregar):** [plano da Célia V02](../../Celia-v02/docs/arquitetura/PLANO-OMNIVOICE-SEED-MAP-10STEPS-2026-11-22.md). O Central IA será responsável por referência autorizada de cada voz, sugestões adaptativas de seeds (1ª inédita guiada por bons/ruins; 2ª melhor comprovada; até quatro tentativas), OmniVoice **10 steps**, filtro biométrico **ECAPA-TDNN com corte inicial 0,60**, log persistente e retorno de **somente WAV aprovado**. Se não houver áudio aprovado, retornar `NO_APPROVED_AUDIO` sem liberar WAV reprovado. Nunca divulgar dados privados de seed/referência na camada pública.
+
+**Base empírica:** no benchmark `data/experimentos/benchmarks/similaridade-vocal-encoders/`, `mean(ECAPA - XTTS) = -0,093742` em dez áudios extremos; `0,69 - 0,093742 = 0,596258`, arredondado para política inicial **0,60**. Esse número é decisão operacional inicial, **não calibração estatística confiável no limiar**. Distinguir semelhança instantânea (gate) da pontuação aprendida de seeds (ranking). Histórico de 32 steps é um prior separado, não substitui evidência de 10 steps. O trabalhador padrão `app/backend/omni_worker.py` agora impõe 10 steps e gate ECAPA; coletores históricos de datasets ainda possuem execuções de 32 steps e permanecem isolados. A mudança não implica que todo o acervo tenha sido reprocessado.
+
+
+## Modelos locais padrão de similaridade (decisão do usuário, 22/11/2026)
+
+**Para novas medições de similaridade vocal neste PC, priorizar exclusivamente:** **WeSpeaker ResNet34** (`wespeaker-resnet34`) e **ECAPA-TDNN** (`wespeaker-ecapa512`). Não selecionar TitaNet, ReDimNet, CAM++ ou Resemblyzer automaticamente por correlação com XTTS, pois o critério definido combina proximidade numérica à régua XTTS e latência. Esse é um critério operacional escolhido pelo usuário, não demonstração de que os dois encoders sejam universalmente superiores.
+
+**Quarentena externa:** os arquivos ONNX dos modelos TitaNet Small, ReDimNet B2 e CAM++ foram movidos com SHA-256 verificado para `C:\Users\nasci\Documents\_QUARENTENA\similaridade-vocal-encoders-descartados\`. Manifesto com caminhos e hashes no mesmo diretório. Não excluir, redownload automático ou reinstalação sem necessidade explícita. **Exceção pendente:** o peso `resemblyzer/pretrained.pt` permanece no ambiente local porque `gerar_dataset_celia_v2_omni.py`, `gerar_dataset_celia_v2_qwen.py`, `avaliar_celia_piper_n0.py` e `calibrar_locutor_celia_v2.py` ainda dependem dele; removê-lo sem migração quebra esses pipelines. Não usar Resemblyzer como terceira opção para novos benchmarks de similaridade. Migrar as dependências antes de quarentenar o peso remanescente.
+
+**Histórico preservado:** a tabela comparativa original de seis candidatos continua no HTML e nos JSONs de resultados; a decisão altera as ferramentas padrão futuras, não os dados medidos. O script `scripts/benchmark_biometria_celia.py` executa por padrão somente os dois escolhidos e mantém o histórico das demais medições já registradas.
+
+## Regra obrigatória de nomenclatura: experimento ≠ personagem
+
+**Erro já ocorrido e não repetir:** um teste genérico de comparação de encoders de similaridade vocal foi indevidamente publicado como "Biometria Vocal da Célia" apenas porque a voz de referência e as amostras eram da Célia. A finalidade científica do benchmark não muda de nome conforme o material usado.
+
+**Contrato para todo benchmark novo ou revisado:**
+
+1. Antes de nomear, responder: **qual hipótese, método, métrica ou tecnologia está sendo investigada?** Usar essa resposta no nome, título do HTML, catálogo da galeria, URL e diretório. Exemplos adequados: `Benchmark de Similaridade Vocal — XTTS vs 6 Encoders`, `Comparativo de Latência TTS`, `Benchmark de Fusão de Vozes`.
+2. Identificar **separadamente**: `experimento` (objetivo), `modelos avaliados`, `dataset/amostras`, `voz de referência`, `projeto beneficiário`. "Célia V2" deve figurar **como proveniência das amostras**, não como título de experimento genérico.
+3. **Exceção:** o nome de um personagem/projeto pode entrar no título apenas quando esse personagem/projeto é o **objeto específico da investigação**, por exemplo, um treinamento exclusivamente da sua voz, ou quando o usuário pedir explicitamente esse nome.
+4. Antes de publicar, conferir **consistência entre** nome na galeria, `<title>`, `<h1>`, diretório, rota, README, links e fontes do gerador. Não renomear só o HTML e deixar o app apontando ao diretório antigo.
+5. Quando renomear um experimento existente, **preservar WAVs, hashes, manifesto, scores, deltas, métricas e histórico**; nunca reexecutar treinamento ou descartar medições só para trocar um nome. Fazer cópia ou migração controlada sem excluir os originais.
+6. Manter a apresentação aprovada: **matriz de similaridade invertida** (áudios nas colunas, modelos nas linhas, baseline e deltas) e **tabela independente** de tempo médio em segundos e pico de RAM, com dados efetivamente medidos. Testar celular e áudio.
+7. Para documentação e frontend, **não confundir identificação da fonte dos dados com propriedade do experimento**. Se a estrutura puder ser reutilizada com outra voz, seu título deve permanecer genérico.
+
+**Checklist de publicação:** [ ] nome do objetivo técnico [ ] dados de origem identificados em legenda/metadados [ ] modelo baseline presente [ ] resultados e diferenças conferidos [ ] desempenho separado [ ] nomes/rotas consistentes [ ] mobile e players verificados [ ] dados históricos preservados.
+
+**Exemplo corrigido:** `data/experimentos/benchmarks/similaridade-vocal-encoders/index.html` (nome genérico); as amostras documentadas são da Célia V2, sem tornar o benchmark exclusivo dela.
+
+## Padrão visual obrigatório para benchmarks (mobile-first)
+
+**Preferência de leitura deste projeto:** relatórios HTML no estilo da galeria existente do Claude/Central IA: claros, bonitos, responsivos e com números reais. Evitar voltar ao formato com áudios nas linhas e modelos nas colunas quando a comparação for de vários áudios.
+
+**Separar sempre dois tipos de tabela; não misturar métricas:**
+
+1. **Matriz de qualidade/similaridade:** áudios/testes nas **colunas superiores**, modelos nas **linhas à esquerda**. Modelo de referência/baseline (ex.: XTTS) deve ser a **primeira linha** com seus scores reais. Cada resultado dos demais modelos traz seu score e, logo abaixo, `Δ = score do modelo − score da referência` com sinal `+` ou `−` e quatro casas decimais. Player/identificador e status do áudio no cabeçalho. A primeira coluna de modelos deve permanecer visível ao rolar no celular. Não usar scores de encoders diferentes como probabilidades comparáveis nem afirmar que diferença numérica mais próxima de zero implica melhor biometria.
+2. **Tabela separada de desempenho/recursos:** **uma linha por modelo**, colunas como `Modelo | Tempo médio por inferência (s) | Pico RAM (MiB) | RAM adicional (MiB) | Dispositivo`. Exibir segundos (`0,0353 s`), com unidades, definição do tempo (média ou mediana), número de medições, CPU/GPU, e especificar que pico RSS/working set inclui processo inteiro. Medições ausentes devem aparecer como **Não medido**, nunca estimativas inventadas.
+
+**Estética e uso no celular:** layout invertido da matriz, nomes e cabeçalho claros, tabela horizontalmente rolável, primeira coluna fixa, players em cada cabeçalho, tema claro/escuro harmonizado com Central IA, espaçamento limpo, sem cabeçalhos extensos ocultando números. Resumos/rankings podem aparecer **depois** das tabelas, não substituí-las.
+
+**Fonte de referência implementada:** `scripts/benchmark_biometria_celia.py` → `data/experimentos/benchmarks/similaridade-vocal-encoders/index.html`; dados `manifest.json`, `results.json` e `ram_measurements.json`. Consulte também `app/README.md` para o contrato visual da interface. Antes de entregar um novo benchmark, validar contagem de modelos, áudios, scores, diferenças, players, colunas e responsividade.
+
+
 ## Execução vigente — OmniVoice oficial V2 → Piper Hi-Fi 92 (19/11/2026)
 
 **Ativo neste PC:** `scripts/gerar_dataset_celia_v2_omni.py --limit 450 --target 300` usa **somente os roteiros já existentes** e o modelo local `k2-fsa/OmniVoice` com referência `celia-oficial-v2.wav` (SHA-256 fixo). A geração salva WAVs PCM 24 kHz, hashes e QA em `data/experimentos/datasets/celia/piper-expressivo-v1-v2/auto-omni/`. O avaliador verifica **WER Tagarela PT-BR <= 0,15**, cosseno de speaker **>= 0,7331**, duração e clipping. O limiar vem de um pequeno benchmark de 10 falas V2 e 10 falas de outra voz; é um filtro preliminar, não uma aprovação humana.

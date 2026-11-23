@@ -1,0 +1,28 @@
+{
+ "versao": "bateria-voz-celia-v1-mini",
+ "aviso": "Frases redigidas pelo Kutter como ponto de partida; a curadoria do dono ainda e pendente. Texto de ajuste e visivel; o conjunto oculto fica em bateria-oculta.json e so e lido com --oculto (abertura registrada).",
+ "ajuste": [
+  {"id":"aj-pt-curto-01","lang":"pt","cat":"pt_curto","text":"Oi, pai! Cheguei."},
+  {"id":"aj-pt-curto-02","lang":"pt","cat":"pt_curto","text":"Pera aí! Isso não estava no plano!"},
+  {"id":"aj-pt-curto-03","lang":"pt","cat":"pt_curto","text":"Hmm... deixa eu pensar por alguns segundos."},
+  {"id":"aj-pt-curto-04","lang":"pt","cat":"pt_curto","text":"Tá bom, combinado."},
+  {"id":"aj-pt-medio-01","lang":"pt","cat":"pt_medio","text":"Hoje a gente vai testar uma voz nova e ver se ela soa natural no chat."},
+  {"id":"aj-pt-medio-02","lang":"pt","cat":"pt_medio","text":"Eu achei um jeito mais rápido de responder sem perder a qualidade da voz."},
+  {"id":"aj-pt-medio-03","lang":"pt","cat":"pt_medio","text":"Se alguém perguntar, diga que eu estou só ensaiando a fala do vídeo."},
+  {"id":"aj-pt-longo-01","lang":"pt","cat":"pt_longo","text":"Quando a gente muda um detalhe pequeno no gerador de voz, às vezes tudo parece igual na primeira escuta, mas depois de dez frases seguidas a diferença aparece, e é por isso que eu prefiro medir com calma antes de decidir qualquer coisa."},
+  {"id":"aj-pt-longo-02","lang":"pt","cat":"pt_longo","text":"Ontem à noite eu fiquei pensando em como seria bom se toda resposta saísse rápida, clara e com o mesmo timbre, mesmo quando o chat está cheio de perguntas ao mesmo tempo e ninguém espera por ninguém."},
+  {"id":"aj-pt-entonacao-01","lang":"pt","cat":"entonacao","text":"Você tem certeza de que foi isso mesmo que aconteceu?"},
+  {"id":"aj-pt-entonacao-02","lang":"pt","cat":"entonacao","text":"Não acredito que você fez isso comigo!"},
+  {"id":"aj-pt-entonacao-03","lang":"pt","cat":"entonacao","text":"Ah, claro, porque deu super certo da última vez, né?"},
+  {"id":"aj-pt-numeros-01","lang":"pt","cat":"numeros","text":"Hoje é dia 22 de novembro de 2026."},
+  {"id":"aj-pt-numeros-02","lang":"pt","cat":"numeros","text":"O total ficou em R$ 1.249,90, com desconto de 15%."},
+  {"id":"aj-pt-numeros-03","lang":"pt","cat":"numeros","text":"Chego às 19h45, no terceiro andar, sala 302."},
+  {"id":"aj-pt-risada-01","lang":"pt","cat":"risada","text":"Haha, essa foi muito boa! Hehe."},
+  {"id":"aj-pt-risada-02","lang":"pt","cat":"risada","text":"[laughter] Não aguento, desculpa!","asr_text_esperado":"Não aguento, desculpa!"},
+  {"id":"aj-en-01","lang":"en","cat":"ingles","text":"Hello, chat! Today we are testing the new voice."},
+  {"id":"aj-en-02","lang":"en","cat":"ingles","text":"I did not expect that to work on the first try."},
+  {"id":"aj-es-01","lang":"es","cat":"espanhol","text":"Hola, chat. Hoy vamos a probar la voz nueva."},
+  {"id":"aj-ja-01","lang":"ja","cat":"japones","text":"こんにちは、みなさん。今日は新しい声をテストします。"},
+  {"id":"aj-pt-misto-01","lang":"pt","cat":"misto","text":"Eu joguei Minecraft a noite toda e o servidor caiu, e aí eu comecei tudo de novo."}
+ ]
+}

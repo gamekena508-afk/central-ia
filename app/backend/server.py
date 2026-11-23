@@ -25,12 +25,13 @@ from production_profiles import CHANNEL_FAVORITES, reference
 
 APP_PORT=int(os.environ.get("CENTRAL_IA_PORT","8877"))
 HOST="127.0.0.1"
+LOCAL_BENCHMARKS=DATA/"experimentos"/"benchmarks"
 MANAGER=EngineManager()
 TOKEN_FILE=DATA/"agent-token.local"
 if not TOKEN_FILE.exists():
     TOKEN_FILE.write_text(secrets.token_urlsafe(40),encoding="utf-8")
 TOKEN=TOKEN_FILE.read_text(encoding="utf-8").strip()
-FORGE_REFS=VOICE/"reference_voices"
+FORGE_REFS=DATA/"referencias-voz"/"oficiais-xtts-migradas"  # acervo independente do motor aposentado
 FUSED=FORGE_REFS/"fused_embeddings"
 FORGE_MIXES = FORGE_REFS / "fus�o"
 LOCAL_REFS=DATA/"referencias-voz"
@@ -249,8 +250,38 @@ def benchmarks():
             if p.stat().st_size>5*1024*1024:continue
             category="TTS" if "tts" in str(p).lower() or "voz" in str(p).lower() else ("ASR" if "asr" in str(p).lower() else "LLM")
             found.append({"name":p.stem.replace("-"," "),"category":category,"path":str(p.resolve()),
-                          "date":dt.datetime.fromtimestamp(p.stat().st_mtime).strftime("%d/%m/%Y"),"size":p.stat().st_size})
-    return sorted(found,key=lambda f:f["name"].lower())[:400]
+                          "date":dt.datetime.fromtimestamp(p.stat().st_mtime).strftime("%d/%m/%Y"),"size":p.stat().st_size,"modified_at":p.stat().st_mtime})
+    # Also index reports generated within Central IA, not only the external archive.
+    current=LOCAL_BENCHMARKS/"celia-piper-expressivo-v1"/"20261118"/"comparacao.html"
+    if current.is_file():
+        found.append({"name":"Célia Piper Expressivo V1 — comparação atualizada 5K e 10K",
+                      "category":"TTS","path":str(current.resolve()),
+                      "url":"/api/benchmarks/local/celia-piper-expressivo-v1/20261118/comparacao.html",
+                      "date":dt.datetime.fromtimestamp(current.stat().st_mtime).strftime("%d/%m/%Y"),
+                      "size":current.stat().st_size,"modified_at":current.stat().st_mtime})
+    return sorted(found,key=lambda f:(-f["modified_at"],f["name"].casefold()))[:400]
+
+def celia_dataset_progress():
+    """Read-only snapshot of the active Célia 2,000-clip corpus build."""
+    path=(DATA/"experimentos"/"datasets"/"celia"/"piper-expressivo-v1-v2"/
+          "auto-omni"/"corpus-2000-duplo-wer"/"estado.json")
+    if not path.is_file():
+        return {"available":False,"message":"Estado do lote ainda não encontrado."}
+    try:
+        state=json.loads(path.read_text(encoding="utf-8"))
+        return {"available":True,"target":state.get("target",2000),
+                "attempted":state.get("attempted",0),"selected":state.get("selected",0),
+                "qualified_total":state.get("qualified_total",0),
+                "status":state.get("status","unknown"),
+                "detail":state.get("detail"),"updated_at":state.get("updated_at"),
+                "by_class":state.get("by_class",{}),
+                "quotas":state.get("quotas",{}),
+                "wer_tagarela":state.get("wer_tagarela"),
+                "wer_whisper":state.get("wer_whisper"),
+                "wer_cross":state.get("wer_cross"),
+                "xtts_minimum_exclusive":state.get("xtts_minimum_exclusive")}
+    except (OSError,json.JSONDecodeError):
+        return {"available":False,"message":"Não foi possível ler o estado do lote."}
 
 def latest_backup():
     folder=Path.home()/"Downloads"/"BACKUP-CENTRAL-IA-PRE-MIGRACAO"
@@ -266,6 +297,11 @@ def latest_backup():
     except Exception:return None
 
 def synthesize(body):
+    body = dict(body)
+    if body.get('channel') in {'celia', 'celia-serie'}:
+        body['fusion_pair'] = 'celia-blondie'
+        body['fusion_alpha'] = 0.75
+        body.pop('seed', None)
     text = body.get("text")
     if not isinstance(text, str) or not 1 <= len(text.strip()) <= 1500:
         raise ValueError("Informe uma fala de até 1500 caracteres.")
@@ -372,7 +408,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type",ctype or mimetypes.guess_type(p.name)[0] or "application/octet-stream")
         self.send_header("Cache-Control","no-store")
         self.send_header("X-Content-Type-Options","nosniff")
-        if sandbox:self.send_header("Content-Security-Policy","sandbox allow-scripts; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:;")
+        if sandbox:self.send_header("Content-Security-Policy","sandbox allow-scripts; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src 'self' data: blob:; font-src data:;")
         self.send_header("Content-Length",str(len(blob)));self.end_headers();self.wfile.write(blob)
     def audio_file(self, path):
         if not path.is_file():
@@ -434,6 +470,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path=="/api/datasets":return self.response(datasets())
             if path=="/api/training":return self.response({"status":training_status(),"jobs":training_jobs()})
             if path=="/api/benchmarks":return self.response(benchmarks())
+            if path=="/api/celia-dataset-progress":return self.response(celia_dataset_progress())
             if path=="/api/backup":return self.response(latest_backup())
             if path=="/api/access":
                 if not self.check_auth():return self.response({"error":"Não autorizado"},403)
@@ -447,6 +484,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 p=to_path(query.get("path",[""])[0])
                 if not inside(p,BENCHMARKS) or p.suffix.lower()!=".html":return self.response({"error":"Relatório não autorizado"},403)
                 return self.file(p,"text/html; charset=utf-8",sandbox=True)
+            # Read-only benchmark resources served within the Central IA interface.
+            # Relative audio/JSON URLs in the report resolve under this prefix.
+            if path.startswith("/api/benchmarks/local/"):
+                relative=urllib.parse.unquote(path[len("/api/benchmarks/local/"):])
+                p=(LOCAL_BENCHMARKS/relative).resolve()
+                allowed={".html",".wav",".mp3",".flac",".json",".css",".png",".svg"}
+                if not inside(p,LOCAL_BENCHMARKS) or p.suffix.lower() not in allowed:
+                    return self.response({"error":"Arquivo de benchmark não autorizado"},403)
+                return self.file(p,sandbox=p.suffix.lower()==".html")
             if path=="/" or path=="/index.html":return self.file(FRONT/"index.html","text/html; charset=utf-8")
             if path.startswith("/assets/"):
                 p=(FRONT/path.lstrip("/")).resolve()

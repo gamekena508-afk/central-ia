@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="pt-BR" data-theme="light">
 <head>
   <meta charset="utf-8">
@@ -8,7 +8,8 @@
   <title>Central IA • Laboratório local</title>
   <link rel="stylesheet" href="/assets/styles.css">
   <link rel="stylesheet" href="/assets/enterprise.css?v=3">
-  <script defer src="/assets/app.js?v=9"></script>
+  <link rel="stylesheet" href="/assets/benchmark-gallery.css?v=3">
+  <script defer src="/assets/app.js?v=15"></script>
 <link rel="stylesheet" href="/assets/xtts-tools.css"><script defer src="/assets/xtts-tools.js?v=3"></script></head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -41,6 +42,9 @@
       <button data-nav="estudio" class="nav-item"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-mic"/></svg> Gerar fala</button>
       <button data-nav="referencias" class="nav-item"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-music"/></svg> Referências de voz</button>
       <button data-nav="fusoes" class="nav-item"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-layers"/></svg> Fusões de voz</button>
+      <button data-nav="benchmarks" class="nav-item"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-chart"/></svg> Benchmarks</button>
+      <button data-nav="datasets" class="nav-item"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-db"/></svg> Coleções de áudio</button>
+      <button data-nav="treinamento" class="nav-item"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-play"/></svg> Preparação de amostras</button>
       <button class="nav-item" data-nav="xtts-biometry">Biometria</button>
       <button class="nav-item" data-nav="xtts-ytdownload">Baixar do YouTube</button>
       <button class="nav-item" data-nav="xtts">Ferramentas de voz</button>
@@ -90,7 +94,11 @@
           <button class="feature-card" data-goto="estudio"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-mic"/></svg></span><b>Gerar fala</b><small>Texto em áudio com OmniVoice</small><span class="feature-arrow" aria-hidden="true">›</span></button>
           <button class="feature-card" data-goto="referencias"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-music"/></svg></span><b>Referências de voz</b><small>Todas as vozes e favoritos</small><span class="feature-arrow" aria-hidden="true">›</span></button>
           <button class="feature-card" data-goto="fusoes"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-play"/></svg></span><b>Fusões de voz</b><small>Ouça as combinações salvas</small><span class="feature-arrow" aria-hidden="true">›</span></button>
-          <button class="feature-card" data-goto="benchmarks"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-chart"/></svg></span><b>Relatórios de testes</b><small>Galeria de testes e relatórios</small><span class="feature-arrow" aria-hidden="true">›</span></button>
+          <button class="feature-card" data-goto="benchmarks"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-chart"/></svg></span><b>Benchmarks</b><small>Resultados e comparações dentro da Central IA</small><span class="feature-arrow" aria-hidden="true">›</span></button>
+        </div>
+        <div class="panel" id="recentBenchmarkHome" aria-live="polite">
+          <div class="panel-head"><div><b>Benchmark mais recente</b><small>Último relatório atualizado no laboratório</small></div></div>
+          <button class="btn secondary" type="button" id="openLatestBenchmark">Carregando último benchmark...</button>
         </div>
         <div class="section-heading"><h3>Estado do laboratório</h3></div>
         <div class="overview-grid"><div class="panel stat-panel"><span class="eyebrow">MOTORES CADASTRADOS</span><strong id="registeredCount">—</strong><small>Sem inicialização automática</small></div><div class="panel stat-panel"><span class="eyebrow">REFERÊNCIAS ENCONTRADAS</span><strong id="referencesCount">—</strong><small>Inclui vozes de produção</small></div><div class="panel stat-panel"><span class="eyebrow">AMOSTRAS DE FUSÃO</span><strong id="fusionCount">—</strong><small>Gerenciadas por lote</small></div></div>
@@ -115,14 +123,15 @@
             <option value="kena/pt">Kena · Português</option>
           </select></label>
           <label class="wide">Texto da fala<textarea class="field" id="speechText" rows="4" maxlength="1500" required></textarea></label>
-          <details class="wide"><summary>Parâmetros de geração</summary><div class="form-grid">
+          <details class="wide"><summary>OmniVoice V3 · seeds inteligentes e biometria</summary><div class="form-grid">
 <label>Velocidade<input id="omniSpeed" class="field" type="number" step="0.01" min="0.5" max="2" placeholder="Padrão da voz"></label>
-<label>Semente<input id="omniSeed" class="field" type="number" min="0" max="2147483647" value="7319" required></label>
-<label>Passos de geração<input id="omniSteps" class="field" type="number" min="1" max="64" value="32" required></label>
-<label>Intensidade da orientação<input id="omniGuidance" class="field" type="number" step="0.1" min="0" max="5" value="2" required></label>
-</div></details><button type="submit" class="btn primary">Gerar áudio</button>
+<div class="wide note"><b>Política obrigatória:</b> 10 steps · primeira seed nova guiada pelo histórico · segunda melhor seed pontuada · até quatro tentativas · ECAPA ≥ 0,60 antes de liberar WAV. Sem seed fixa.</div>
+
+
+</div></details><button type="submit" class="btn primary">Gerar áudio verificado</button>
           <span role="status" id="speechStatus"></span>
           <div class="wide hidden" id="speechResult"><audio controls id="speechAudio"></audio> <a id="speechDownload" download>Baixar WAV</a></div>
+          <div class="wide note hidden" id="speechAttemptLog" role="status" style="white-space:pre-line"></div>
         </form>
       </section>
 
@@ -169,10 +178,26 @@
         <div class="section-heading"><h3>Jobs preparados</h3></div><div id="trainingJobs" class="list-panel"></div>
       </section>
 
-      <section id="page-benchmarks" class="page" data-title="Relatórios de testes">
-        <div class="page-intro"><div><div class="eyebrow">GALERIA DE RESULTADOS</div><h2>Relatórios de testes</h2><p>Relatórios existentes organizados como galeria, preservados em seus diretórios originais.</p></div></div>
+      <section id="page-benchmarks" class="page" data-title="Benchmarks">
+        <div class="page-intro"><div><div class="eyebrow">GALERIA DE RESULTADOS</div><h2>Benchmarks</h2><p>Compare os resultados aqui na Central IA, sem abrir outra aba. Os relatórios originais permanecem preservados.</p></div></div>
+        <section class="panel" aria-labelledby="celiaProgressTitle">
+          <div class="panel-head"><div><b id="celiaProgressTitle">Dataset expressivo da Célia</b><small>Acompanhamento automático do lote ativo</small></div><span id="celiaDatasetStatus" class="pill" role="status">Lendo estado</span></div>
+          <div class="overview-grid"><div class="stat-panel"><span>Selecionados</span><strong id="celiaDatasetSelected">—</strong></div><div class="stat-panel"><span>Meta do lote</span><strong id="celiaDatasetTarget">—</strong></div><div class="stat-panel"><span>Áudios avaliados</span><strong id="celiaDatasetAttempted">—</strong></div><div class="stat-panel"><span>Elegíveis</span><strong id="celiaDatasetQualified">—</strong></div></div>
+          <div class="progress-track" aria-hidden="true"><div id="celiaDatasetProgressBar" class="progress-fill"></div></div>
+          <div class="panel-head"><div><b>Última atividade</b><small id="celiaDatasetDetail">Aguardando leitura do arquivo de estado</small></div><small id="celiaDatasetUpdated">—</small></div>
+          <div id="celiaDatasetClasses" class="doc-grid" aria-live="polite"></div>
+        </section>
+        <div id="benchmarkGallery">
         <div class="toolbar"><input id="benchmarkSearch" class="field" placeholder="Buscar relatório..." aria-label="Buscar relatórios"><select id="benchmarkFilter" class="field"><option value="all">Todas as categorias</option><option value="TTS">TTS</option><option value="ASR">ASR</option><option value="LLM">LLM</option></select><span id="benchmarkTotal" class="pill">—</span></div>
-        <div id="benchmarkGrid" class="benchmark-grid"></div>
+        <div id="benchmarkGrid" class="benchmark-grid benchmark-showcase"></div>
+        </div>
+        <section id="benchmarkViewer" class="panel" hidden aria-label="Visualizador de benchmark" style="margin-top:20px">
+          <div class="panel-head"><div><b id="benchmarkViewerTitle">Benchmark</b><small>Relatório integrado à Central IA</small></div>
+            <div class="benchmark-viewer-actions">
+              <button class="btn secondary" type="button" id="closeBenchmark">← Voltar à galeria</button>
+            </div></div>
+          <iframe id="benchmarkFrame" title="Relatório de benchmark" sandbox="allow-scripts" loading="lazy" referrerpolicy="no-referrer" style="display:block;width:100%;min-height:72vh;border:1px solid var(--border);border-radius:8px;background:#fff"></iframe>
+        </section>
       </section>
 
       <section id="page-integracoes" class="page" data-title="API e MCP">

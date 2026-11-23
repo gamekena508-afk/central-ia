@@ -13,6 +13,9 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import re
+import unicodedata
+import wave
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"scripts"))
@@ -29,9 +32,15 @@ pipeline.GEN_STATE = DATA/"state.json"
 pipeline.WORK = DATA/"n0-experimental"
 pipeline.STATUS = DATA/"auto-training-state.json"
 pipeline.CALIB = ROOT/"data/experimentos/datasets/celia/piper-expressivo-v1-v2/auto-qwen/celiaspeaker-calibration.json"
+pipeline.DATASET_SOURCE = "k2-fsa/OmniVoice, Célia Oficial V2, QA automático"
+
+def normalized(text):
+    text = re.sub(r"\[[^\]]+\]", "", text)
+    return " ".join(re.findall(r"\w+", unicodedata.normalize("NFKC", text).casefold()))
 
 def eligible_omni():
     scripts = {s["id"]:s for s in pipeline.rows(AUDIT)}
+    benchmark = {normalized(row["text"]) for row in pipeline.rows(AUDIT.with_name("benchmark-v2-qc.jsonl"))}
     calibration = pipeline.load(pipeline.CALIB)
     threshold = calibration.get("threshold_calibrated")
     if not isinstance(threshold,(float,int)):
@@ -70,13 +79,25 @@ def eligible_omni():
         if pipeline.sha(path)!=rec.get("wav_sha256"):
             invalid["wav_sha_mismatch"] = invalid.get("wav_sha_mismatch",0)+1
             continue
+        key = normalized(rec["text"])
+        if key in benchmark:
+            invalid["benchmark_holdout"] = invalid.get("benchmark_holdout",0)+1
+            continue
+        with wave.open(str(path), "rb") as audio:
+            if (audio.getnchannels(), audio.getsampwidth(), audio.getframerate()) != (1, 2, 24000):
+                raise ValueError(f"WAV OmniVoice inválido: {path}")
+            if len(audio.readframes(audio.getnframes())) != audio.getnframes() * 2:
+                raise ValueError(f"WAV OmniVoice truncado: {path}")
         allowed.append({**rec, "sha256":rec["wav_sha256"],
                         "reference_sha256":REF_HASH,
                         "engine_license":"CC-BY-NC-4.0/private-experiment",
-                        "split_group":rec["text_sha256"]})
+                        "split_group":key})
     unique = {}
+    seen_audio = set()
     for item in allowed:
-        unique.setdefault(item["text_sha256"],item)
+        if item["sha256"] not in seen_audio:
+            unique.setdefault(item["split_group"],item)
+            seen_audio.add(item["sha256"])
     selected = sorted(unique.values(),key=lambda v:hashlib.sha256(
         ("split-n0-20261119-"+v["text_sha256"]).encode()).hexdigest())
     return selected,invalid
@@ -100,7 +121,7 @@ def wait_for_omni():
         pipeline.save(status="waiting_for_omni_data",
                       dataset_progress=gate, generator_state=state.get("status"))
         status = state.get("status")
-        if status == "generation_complete":
+        if status in ("generation_complete", "generation_paused_for_training"):
             if gate["ready"]:
                 print("OMNI_DATA_READY",json.dumps(gate,ensure_ascii=False),flush=True)
                 return
@@ -116,6 +137,11 @@ def wait_for_omni():
             raise RuntimeError("Gerador OmniVoice não iniciou; iniciar --limit 450 --target 300")
         if status == "pilot_done":
             raise RuntimeError("Gerador ainda em piloto: iniciar lote completo antes do treino")
+        if status == "generating" and gate["ready"] and state.get("generation_id"):
+            request = DATA / "yield-to-piper"
+            pending = request.with_suffix(".tmp")
+            pending.write_text(state["generation_id"], encoding="utf-8")
+            os.replace(pending, request)
         stamp = state.get("last_update_utc")
         if stamp:
             try:
@@ -131,4 +157,8 @@ pipeline.eligible = eligible_omni
 pipeline.ensure_generation_finished = wait_for_omni
 
 if __name__=="__main__":
-    sys.exit(pipeline.main())
+    if sys.argv[1:] == ["--dry-run"]:
+        sys.exit(pipeline.main())
+    from run_celia_piper_n0 import main
+
+    sys.exit(main())

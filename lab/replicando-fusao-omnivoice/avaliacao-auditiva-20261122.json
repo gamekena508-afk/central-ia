@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "experiment": "replicando-fusao-omnivoice",
+  "review_date": "2026-11-22",
+  "source": "Escuta e julgamento subjetivo do criador, relatados durante comparação interativa",
+  "scope": {
+    "pair": "feminino",
+    "reference_a": "celia-oficial-v2.wav",
+    "reference_b": "voice_preview_blondie - intense woman.wav"
+  },
+  "official_fusion_method": "codebooks",
+  "method_reviews": {
+    "codebooks": {
+      "status": "aprovado_como_metodo",
+      "label": "Melhor fusão na avaliação auditiva",
+      "observation": "O criador percebeu uma fusão convincente e muito superior aos demais métodos; escolhido como padrão metodológico da Central IA."
+    },
+    "slerp": {
+      "status": "reprovado",
+      "label": "Gagueiras e artefatos",
+      "observation": "Gagueiras e fala descontrolada na escuta; inadequado como método padrão."
+    },
+    "lerp": {
+      "status": "reprovado",
+      "label": "Gritos e alucinações vocais",
+      "observation": "Amostra 25% A + 75% B apresentou gritos e alucinação vocal; método reprovado para adoção como padrão nesta bateria."
+    },
+    "concat": {
+      "status": "inferior",
+      "label": "Sem controle fino",
+      "observation": "Juntar referências não entregou o controle de mistura e a qualidade desejados."
+    }
+  },
+  "caveats": [
+    "A aprovação é do método Codebooks, não uma homologação individual de todas as porcentagens, seeds, frases ou saídas.",
+    "Os pesos são parâmetros de composição de camadas, não probabilidades de identidade vocal.",
+    "87,5% e 90% podem selecionar as mesmas 7/8 camadas no modelo atual.",
+    "Scores históricos do benchmark foram calculados com XTTS v2 ResNetSpeakerEncoder e não devem ser renomeados como ECAPA.",
+    "Produção atual já usa OmniVoice + gate ECAPA, mas ainda não usa fusão Codebooks de duas referências por padrão."
+  ]
+}

@@ -3,9 +3,10 @@ import hashlib
 import sys
 from pathlib import Path
 
-from runtime import CELIA, OMNI, VOICE
+from runtime import OMNI, VOICE
+CELIA = Path.home() / "Documents" / "Celia-v02"
 
-sys.path.insert(0, str(VOICE / "reference_voices"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "data" / "referencias-voz" / "oficiais-xtts-migradas"))
 
 PROFILES = {"synthetic-frontier": {"pt"}, "mapfall": {"en"}, "loreomaly": {"pt", "en"},
             "celia": {"pt"}, "celia-serie": {"pt"}, "kena": {"pt"}}

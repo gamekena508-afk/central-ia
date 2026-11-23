@@ -25,7 +25,7 @@ GEN = DATA / "generation.jsonl"
 GEN_STATE = DATA / "state.json"
 CALIB = DATA / "celiaspeaker-calibration.json"
 AUDIT = ROOT / "data/experimentos/datasets/celia/piper-expressivo-v1-v2/auditoria-20261119/roteiros-existentes.jsonl"
-REF = ROOT / "motores/coqui-tts-server/reference_voices/celia-oficial-v2.wav"
+REF = ROOT / "data/referencias-voz/oficiais-xtts-migradas/celia-oficial-v2.wav"
 REF_HASH = "578ff1ec7a7f26c60be866053e8c01d1e023d7e29b44a2c0dfbd5284b6a6b6ba"
 PIPER = ROOT / "data/experimentos/benchmarks/celia-piper-expressivo-v1/20261118/weights/epoch=3642-val_mel=0.3319.ckpt"
 PYTHON = ROOT / "ambientes/celia-omni-win/Scripts/python.exe"
@@ -33,6 +33,7 @@ WORK = DATA / "n0-experimental"
 STATUS = DATA / "auto-training-state.json"
 MIN_ACCEPTED = 150
 MIN_AUDIO_SECONDS = 9 * 60
+DATASET_SOURCE = "Qwen3 TTS Base (Apache 2.0), Célia V2 reference, automatic QA"
 
 def sha(p):
     h=hashlib.sha256()
@@ -139,10 +140,12 @@ def stage_dataset():
         out=wavdir/(sid+".wav")
         if not out.is_file():
             proc=subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-nostdin",
-                 "-i",r["wav"],"-ac","1","-ar","22050","-c:a","pcm_s16le",str(out)],
+                 "-i",r["wav"],"-ac","1","-ar","22050","-c:a","pcm_s16le",str(out.with_suffix(".part.wav")),
+                 "-y"],
                  capture_output=True,text=True,timeout=90)
             if proc.returncode:
                 raise RuntimeError("FFmpeg "+sid+": "+proc.stderr[-250:])
+            os.replace(out.with_suffix(".part.wav"), out)
         with wave.open(str(out),"rb") as w:
             if w.getnchannels()!=1 or w.getframerate()!=22050 or w.getnframes()<22050:
                 raise RuntimeError("Conversão WAV inválida "+sid)
@@ -160,7 +163,7 @@ def stage_dataset():
     (WORK/"metadata.csv").write_text("\n".join(lines)+"\n",encoding="utf-8")
     (WORK/"manifest.jsonl").write_text("\n".join(json.dumps(r,ensure_ascii=False) for r in manifest)+"\n",encoding="utf-8")
     data.update({"train_val_clips":len(lines),"holdout_clips":len(test_ids),
-                 "source":"Qwen3 TTS Base (Apache 2.0), Célia V2 reference, automatic QA",
+                 "source":DATASET_SOURCE,
                  "commercial_publication_allowed":False,
                  "human_review_pending":True})
     (WORK/"dataset-ready.json").write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
