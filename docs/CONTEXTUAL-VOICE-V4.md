@@ -1,0 +1,11 @@
+# Contextual voice V4 (experimental, opt-in)
+
+V4 is a versioned, single-controller speech selection experiment for the Celia profile. Candidate actions encode a permitted voice-reference combination, seed and step count. The router combines contextual technical evidence and human preferences; only human-provided ratings are treated as labels. Failed synthesis changes action within a total budget of three attempts. A failed request returns NO_APPROVED_AUDIO; the V4 path never falls back to legacy retries.
+
+This commit does not activate V4 in production. The shared OmniVoice worker continues to serve its existing profiles. The opt-in request requires voice_policy=celia-v4.1, a session ID, an utterance ID and literal speech mode. Approved WAVs require ECAPA >=0.62 on both float and encoded audio and pass the additional acoustic and transcription checks. Rejected WAVs are laboratory data, not playback output. Reformulation and additional reference combinations are not enabled in this integration.
+
+## Local data (not distributed)
+The operator supplies data/voice-v4/history.json and history.sha256 (SHA-256 of that file). The JSON object contains rows and evidence arrays. Rows describe text, group, seed, steps, method, technical eligibility (ok), human note (integer 1–5 or null), fear, and source. Evidence describes expert, context category, ok, joint and note. No personal history, notes, audio, model weights, private paths or dataset checksums are included in this repository. Missing or invalid local evidence fails closed. Keep audio and ledger.sqlite3 under the ignored data directory; only local human-authorized review should write ratings.
+
+## Validation
+The router unit tests use synthetic fixture evidence. The review service is a local loopback staging tool; do not expose it to the network or enable human input before browser persistence and authorization checks. Its test mode uses an isolated fixture. Production integration still requires real worker synthesis, verified end-to-end latency, browser playback receipts, reliable session lifecycle, and controlled cutover/rollback. Preserve the existing shared gate and unrelated channels. No claim of production readiness or independent V4 superiority.

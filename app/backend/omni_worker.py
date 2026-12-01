@@ -33,11 +33,15 @@ class Speech(BaseModel):
     emotion: str | None = Field(default=None, max_length=60)
     fusion_pair: str | None = Field(default=None, max_length=40)
     fusion_alpha: float = Field(default=0.75)
+    voice_policy: str | None = Field(default=None,max_length=40)
+    session_id: str | None = Field(default=None,max_length=128)
+    utterance_id: str | None = Field(default=None,max_length=128)
+    speech_mode: str = Field(default="literal",max_length=16)
 
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "engine": "omnivoice", "engine_loaded": model is not None}
+    return {"status": "ok", "engine": "omnivoice", "engine_loaded": model is not None, "voice_v4_available": True}
 
 
 
@@ -66,6 +70,14 @@ def speech(job: Speech, x_worker_key: str = Header(default="")):
             from celia.tts.production_voice import MODEL_PATH
             if Path(MODEL_PATH).resolve() != Path(os.environ["CENTRAL_OMNI_MODEL"]).resolve():
                 raise ValueError("O modelo configurado diverge do perfil oficial da Célia.")
+        if job.voice_policy is not None:
+            if job.voice_policy != "celia-v4.1" or job.channel != "celia" or job.language != "pt":
+                raise ValueError("unsupported_voice_policy")
+            from contextual_voice_router import run
+            from voice_v4_executor import executor
+            if job.speech_mode != "literal":
+                raise ValueError("free reformulation requires an explicit validated text contract")
+            return run(job.text.strip(), job.session_id, job.utterance_id, "literal", None, executor(model,wav,transcript,0.88))
         fusion = None
         if job.fusion_pair is not None:
             from fusion_codebooks import resolve_pair, ALLOWED_ALPHA
