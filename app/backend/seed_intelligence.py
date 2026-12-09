@@ -16,6 +16,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 THRESHOLD = 0.60
+# Corte proprio por voz (ordem do dono em 26/11/2026: passou uma voz masculina bugada na Celia a 60%; 65% deixava falas mudas, dono escolheu 62%).
+VOICE_THRESHOLDS = {"celia-oficial-v2": 0.62, "celia-oficial-v1-shorts": 0.62}
+
+
+def threshold_for(voice_id: str) -> float:
+    return VOICE_THRESHOLDS.get(voice_id, THRESHOLD)
 MAX_ATTEMPTS = 4
 WRITE_LOCK = threading.RLock()
 BLOCK_MIN = 8
@@ -149,7 +155,7 @@ class SeedMap:
                "reference_sha256":self.reference_hash,"config":self.config,"language":self.language,
                "tag":self.tag,"text_sha256":hashlib.sha256(text.encode()).hexdigest(),
                "seed":int(seed),"role":role,"steps":steps,"similarity_ecapa":float(score) if score is not None else None,
-               "threshold":THRESHOLD,"approved":bool(approved),"reason":reason,
+               "threshold":threshold_for(self.voice_id),"approved":bool(approved),"reason":reason,
                "generation_ms":round(generation_ms,2),"biometric_ms":round(biometric_ms,2)}
         with WRITE_LOCK:
             # Keep a recoverable snapshot of the previous event log per day.

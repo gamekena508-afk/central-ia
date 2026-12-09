@@ -299,8 +299,8 @@ def latest_backup():
 def synthesize(body):
     body = dict(body)
     if body.get('channel') in {'celia', 'celia-serie'}:
-        body['fusion_pair'] = 'celia-blondie'
-        body['fusion_alpha'] = 0.75
+        # 09/12/2026: voz oficial = receita Shorts V1 (sem fusão blondie; ver config/voz-oficial-celia.json)
+        body.pop('fusion_pair', None); body.pop('fusion_alpha', None)
         body.pop('seed', None)
     text = body.get("text")
     if not isinstance(text, str) or not 1 <= len(text.strip()) <= 1500:

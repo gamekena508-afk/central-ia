@@ -37,6 +37,7 @@ class Speech(BaseModel):
     session_id: str | None = Field(default=None,max_length=128)
     utterance_id: str | None = Field(default=None,max_length=128)
     speech_mode: str = Field(default="literal",max_length=16)
+    generation_mode: str = Field(default="video", max_length=16)
 
 
 @app.get("/health")
@@ -87,19 +88,16 @@ def speech(job: Speech, x_worker_key: str = Header(default="")):
             if job.fusion_alpha not in ALLOWED_ALPHA:
                 raise ValueError("fusion_alpha_not_approved")
             a, b = resolve_pair(ROOT, job.fusion_pair)
-            from celia.tts.production_voice import REFERENCE_SHA256
-            import hashlib
-            if hashlib.sha256(a.read_bytes()).hexdigest() != REFERENCE_SHA256:
-                raise ValueError("fusion_source_a_hash_mismatch")
+            raise ValueError("fusion_celia_blondie_legado: fora do caminho oficial desde 09/12/2026 (voz oficial = receita Shorts V1)")
             blondie_text = ROOT / "lab" / "replicando-fusao-omnivoice" / "referencia-blondie.txt"
             fusion = {"ref_b":b, "transcript_b":blondie_text.read_text(encoding="utf-8").strip(),
                       "alpha":job.fusion_alpha}
             wav = a
-        voice_id = ("celia-oficial-v2" if job.channel in {"celia", "celia-serie"}
+        voice_id = ("celia-oficial-v1-shorts" if job.channel in {"celia", "celia-serie"}
                     else job.channel + "-" + job.language)
         result = synthesize_approved(model, Path(wav), transcript, job.text.strip(),
                                      job.language, job.speed or speed, DATA, job.emotion,
-                                     voice_id=voice_id, fusion=fusion)
+                                     voice_id=voice_id, fusion=fusion, generation_mode=job.generation_mode)
         if result["status"] == "APPROVED" and job.channel in {"mapfall", "synthetic-frontier", "loreomaly"}:
             record("central-ia", job.channel, job.language, Path(result["path"]),
                    "OmniVoice / ECAPA aprovado")

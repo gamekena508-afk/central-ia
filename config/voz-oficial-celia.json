@@ -1,0 +1,22 @@
+{
+ "id": "CELIA_VOICE_OFICIAL_V1_RECEITA_SHORTS",
+ "voice_id": "celia-oficial-v1-shorts",
+ "decidido_em": "2026-12-09",
+ "decisao": "Ordem do dono: a receita dos Shorts aprovados (V1, amostra C) e a voz oficial da Celia. 'V2' (celia-oficial-v2.wav, fusao blondie) e LEGADO, so laboratorio. O motor OmniVoice (pasta omnivoicev2) nao e a voz V2.",
+ "referencia": "data/referencias-voz/oficiais-xtts-migradas/celia-oficial-v1.wav",
+ "sha256": "7d6af9c24d074d064392361ad555577b99e3ba350331b9da4934f67cf204d015",
+ "ref_text": "Roteiro está pronto. Arquitetura está pronta. Corpo está passando testes. Mundo oficial está preparado. Falta o ensaio final de gravação no Windows.",
+ "producao_videos": {
+  "speed": 0.88,
+  "num_step": 32,
+  "guidance_scale": 2.0,
+  "seed": 7319,
+  "retry_seed_step": 101
+ },
+ "ao_vivo": {
+  "speed": 0.88,
+  "num_step": 10,
+  "guidance_scale": 2.0,
+  "nota": "mesma referencia V1, passos rapidos para nao atrasar a conversa (decisao 09/12/2026)"
+ }
+}

@@ -64,7 +64,7 @@ class SeedMapTests(unittest.TestCase):
                                                             (93,"top2"),(94,"explore_guided")]),\
              patch.object(approved.gate,"evaluate",return_value=0.59),\
              patch("omnivoice.utils.common.fix_random_seed"):
-            result=approved.synthesize_approved(model,self.ref,"reference","Olá","pt",.88,self.root)
+            result=approved.synthesize_approved(model,self.ref,"reference","Olá","pt",.88,self.root,voice_id="celia-oficial-v2")
         self.assertEqual(result["status"],"NO_APPROVED_AUDIO")
         self.assertIsNone(result["path"])
         self.assertEqual(result["attempts"],4)
@@ -79,7 +79,7 @@ class SeedMapTests(unittest.TestCase):
                                                             (93,"top2"),(94,"explore_guided")]),\
              patch.object(approved.gate,"evaluate",side_effect=[.59,.66]),\
              patch("omnivoice.utils.common.fix_random_seed"):
-            result=approved.synthesize_approved(model,self.ref,"reference","Olá","pt",.88,self.root)
+            result=approved.synthesize_approved(model,self.ref,"reference","Olá","pt",.88,self.root,voice_id="celia-oficial-v2")
         self.assertEqual(result["status"],"APPROVED")
         self.assertEqual(result["seed"],92)
         self.assertEqual(result["attempts"],2)
@@ -87,6 +87,21 @@ class SeedMapTests(unittest.TestCase):
         self.assertGreater(result["similarity_ecapa"],.60)
         self.assertEqual(len(list((self.root/"saidas").glob("*.wav"))),1)
         self.assertEqual(len((policy.root/"observations.jsonl").read_text().splitlines()),2)
+
+    def test_celia_oficial_usa_receita_shorts_v1_32_passos_seed_7319(self):
+        """Ordem do dono 09/12/2026: voz oficial = receita Shorts V1 (32 passos, seed 7319, retentativas +101)."""
+        class Dummy32(DummyOmniVoice):
+            def generate(self, **kw):
+                self.calls += 1; self.seen = getattr(self, "seen", []) + [kw["num_step"]]
+                return [0.2*np.sin(np.linspace(0, 100, 24000, dtype=np.float32))]
+        policy=SeedMap(self.root,self.ref,"celia-oficial-v1-shorts","32steps","pt-br","neutral")
+        model=Dummy32(); seeds=[]
+        with patch.object(approved,"SeedMap",return_value=policy),             patch.object(approved.gate,"evaluate",side_effect=[.5,.7]),             patch("omnivoice.utils.common.fix_random_seed",side_effect=seeds.append):
+            result=approved.synthesize_approved(model,self.ref,"reference","Olá","pt",.88,self.root)
+        self.assertEqual(result["status"],"APPROVED")
+        self.assertEqual(seeds,[7319,7420])
+        self.assertEqual(model.seen,[32,32])
+        self.assertEqual(result["steps"],32)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Production policy: 10-step OmniVoice, adaptive seeds, ECAPA gate before WAV publishing."""
+"""Production policy: OmniVoice (10 passos; Célia oficial = receita Shorts V1, 32 passos, seed 7319), adaptive seeds, ECAPA gate before WAV publishing."""
 from __future__ import annotations
 import time
 import uuid
@@ -7,16 +7,31 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from seed_intelligence import SeedMap, SimilarityGate, THRESHOLD
+from seed_intelligence import SeedMap, SimilarityGate, threshold_for
 
 gate = SimilarityGate()
 
 def synthesize_approved(model, reference: Path, transcript: str, text: str, language: str,
                         speed: float, data_dir: Path, emotion: str | None = None,
-                        voice_id: str = "celia-oficial-v2", fusion: dict | None = None):
+                        voice_id: str = "celia-oficial-v1-shorts", fusion: dict | None = None,
+                        generation_mode: str = "video"):
     from omnivoice.utils.common import fix_random_seed
     import torch
-    config = f"omnivoice-v2-10steps-ecapa-v1-speed-{speed:.2f}"
+    if generation_mode not in {"live", "video"}:
+        raise ValueError("unsupported_generation_mode")
+    official = voice_id == "celia-oficial-v1-shorts"
+    if generation_mode == "live" and not official:
+        raise ValueError("live_profile_requires_official_celia_voice")
+    shorts = official and generation_mode == "video"
+    steps = 10
+    recipe = None
+    if official:
+        import json
+        config_path = Path(__file__).resolve().parents[2] / "config" / "voz-oficial-celia.json"
+        recipe = json.loads(config_path.read_text(encoding="utf-8"))["producao_videos" if shorts else "ao_vivo"]
+        steps = int(recipe["num_step"])
+        speed = float(recipe["speed"])
+    config = f"omnivoice-v2-{steps}steps-ecapa-v1-speed-{speed:.2f}"
     merged_prompt = None
     if fusion:
         from fusion_codebooks import compose_prompt, fingerprint
@@ -27,11 +42,12 @@ def synthesize_approved(model, reference: Path, transcript: str, text: str, lang
         config += "-codebooks-" + fingerprint(reference, ref_b, alpha)
     policy = SeedMap(data_dir/"omnivoice"/"seed-intelligence", Path(reference), voice_id,
                      config, "pt-br" if language == "pt" else language, emotion or "neutral")
-    candidates = policy.proposals(text)
-    options = dict(speed=speed, num_step=10, guidance_scale=2.0,
+    candidates = ([(int(recipe["seed"]) + int(recipe["retry_seed_step"]) * i, "receita-shorts") for i in range(4)] if shorts else policy.proposals(text))
+    options = dict(speed=speed, num_step=steps, guidance_scale=float(recipe["guidance_scale"]) if recipe else 2.0,
                    normalize_text=True,postprocess_output=True,
                    position_temperature=5.0,class_temperature=0.0)
     results = []
+    limit = threshold_for(voice_id)
     for index, (seed, role) in enumerate(candidates, 1):
         fix_random_seed(seed)
         started = time.perf_counter()
@@ -55,10 +71,10 @@ def synthesize_approved(model, reference: Path, transcript: str, text: str, lang
             start_gate = time.perf_counter()
             score = gate.evaluate(Path(reference),samples,24000)
             biometric_ms = (time.perf_counter()-start_gate)*1000
-        approved = valid and score is not None and score >= THRESHOLD
+        approved = valid and score is not None and score >= limit
         if approved: reason = "approved"
         policy.record(seed=seed,role=role,text=text,score=score,
-                      approved=approved,reason=reason,steps=10,
+                      approved=approved,reason=reason,steps=steps,
                       generation_ms=generation_ms,biometric_ms=biometric_ms)
         results.append(dict(attempt=index,seed=seed,role=role,similarity=score,
                             approved=approved,reason=reason,
@@ -72,10 +88,10 @@ def synthesize_approved(model, reference: Path, transcript: str, text: str, lang
             return dict(status="APPROVED",path=str(target),url="/api/saidas/"+target.name,
                         duration=samples.size/24000,engine="omnivoice",
                         reference=Path(reference).name,similarity_ecapa=score,
-                        threshold=THRESHOLD,seed=seed,steps=10,attempts=index,
-                        evaluations=results,voice_id=voice_id,
+                        threshold=limit,seed=seed,steps=steps,attempts=index,
+                        evaluations=results,voice_id=voice_id,generation_mode=generation_mode,
                          fusion_method="codebooks" if fusion else None,
                          fusion_alpha=fusion["alpha"] if fusion else None)
     return dict(status="NO_APPROVED_AUDIO",path=None,url=None,attempts=len(results),
-                engine="omnivoice",threshold=THRESHOLD,steps=10,evaluations=results,
+                engine="omnivoice",threshold=limit,steps=steps,evaluations=results,
                 detail="Nenhuma seed passou na biometria ECAPA em quatro tentativas")
