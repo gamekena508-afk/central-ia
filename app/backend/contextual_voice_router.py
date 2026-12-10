@@ -166,7 +166,12 @@ def run(text,session,utterance,mode,alternative,generate,directory=DATA,deadline
    if m["eligible"]:chosen=(m,target,digest);break
   result={"status":"NO_APPROVED_AUDIO","path":None,"policy_version":VERSION,"utterance_id":utterance,"session_id":session,"attempts":len(attempts),"evaluations":attempts,"threshold":THRESHOLD,"elapsed_ms":(time.monotonic()-started)*1000}
   if chosen:
-   m,target,digest=chosen;result.update(status="APPROVED",path=str(target),sha256=digest,expert=m["expert"],attempt_id=m["attempt_id"],text=m["text"],similarity_ecapa=min(m["score"],m["float_score"]),score_wav=m["score"],score_float=m["float_score"],seed=m["action"][1],steps=m["action"][2],voice_id="celia-oficial-v2")
+   m,target,digest=chosen;result.update(status="APPROVED",path=str(target),sha256=digest,expert=m["expert"],attempt_id=m["attempt_id"],text=m["text"],seed=m["action"][1],steps=m["action"][2],voice_id="celia-oficial-v1-shorts" if "quality" in m else "celia-oficial-v2")
+   if "quality" in m:
+    result.update(quality=m["quality"],similarity_ecapa=None,threshold=m["quality"]["threshold"])
+   else:
+    # Historical replay/test compatibility only; runtime executor always supplies quality.
+    result.update(similarity_ecapa=min(m["score"],m["float_score"]),score_wav=m["score"],score_float=m["float_score"])
  except Exception as e:
   result={"status":"NO_APPROVED_AUDIO","path":None,"policy_version":VERSION,"utterance_id":utterance,"session_id":session,"attempts":len(attempts),"evaluations":attempts,"threshold":THRESHOLD,"error":type(e).__name__}
  with connect(directory) as db:db.execute("UPDATE utterances SET state='done',result=? WHERE id=?",(json.dumps(result,ensure_ascii=False),utterance))

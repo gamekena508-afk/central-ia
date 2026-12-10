@@ -166,3 +166,6 @@ O repositório contém o painel e o código de integração. A síntese OmniVoic
 ## Dados locais
 
 O servidor da Central escuta em `127.0.0.1`. Dados, credenciais de acesso à API, arquivos de configuração e saídas são criados sob `data/`. Use este painel em um ambiente local confiável.
+
+## Acoustic V03 experimental voice evaluator
+Two CPU components: acoustic feature extraction and a linear classifier. The Célia profile requires a separately provisioned private model and explicitly authorized local policy; missing files fail closed, with no ECAPA fallback. Other profiles retain their existing gate. Replay balanced accuracy 71.2%, worker P95 22.1 ms; experimental, not biometric identity or independent qualification. See the public Célia documentation. No private datasets or learned coefficients are distributed here.

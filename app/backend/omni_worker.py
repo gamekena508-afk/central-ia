@@ -42,7 +42,8 @@ class Speech(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "engine": "omnivoice", "engine_loaded": model is not None, "voice_v4_available": True}
+    from voice_quality_v03 import mode_for, VERSION
+    return {"status": "ok", "engine": "omnivoice", "engine_loaded": model is not None, "voice_v4_available": True,"celia_quality_mode":mode_for("celia-oficial-v1-shorts"),"celia_quality_version":VERSION}
 
 
 
@@ -74,6 +75,8 @@ def speech(job: Speech, x_worker_key: str = Header(default="")):
         if job.voice_policy is not None:
             if job.voice_policy != "celia-v4.1" or job.channel != "celia" or job.language != "pt":
                 raise ValueError("unsupported_voice_policy")
+            from voice_quality_v03 import mode_for
+            mode_for("celia-oficial-v1-shorts")
             from contextual_voice_router import run
             from voice_v4_executor import executor
             if job.speech_mode != "literal":

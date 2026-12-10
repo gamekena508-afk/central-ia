@@ -1,0 +1,6 @@
+{
+  "mode": "experimental",
+  "explicit_experimental_authorization": false,
+  "scope": "celia-oficial-v1-shorts",
+  "note": "Local operator must provision the authorized private model and explicitly enable the experiment."
+}

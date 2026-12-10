@@ -96,7 +96,7 @@ class SeedMapTests(unittest.TestCase):
                 return [0.2*np.sin(np.linspace(0, 100, 24000, dtype=np.float32))]
         policy=SeedMap(self.root,self.ref,"celia-oficial-v1-shorts","32steps","pt-br","neutral")
         model=Dummy32(); seeds=[]
-        with patch.object(approved,"SeedMap",return_value=policy),             patch.object(approved.gate,"evaluate",side_effect=[.5,.7]),             patch("omnivoice.utils.common.fix_random_seed",side_effect=seeds.append):
+        with patch.object(approved,"mode_for",return_value="experimental"), patch.object(approved,"acoustic_load",return_value=(None,None,None,.413486620920887)), patch.object(approved,"SeedMap",return_value=policy),             patch.object(approved,"acoustic_evaluate",side_effect=[{"score":0.1,"threshold":.413486620920887,"decision":"reject","integrity_passed":True},{"score":0.9,"threshold":.413486620920887,"decision":"approve","integrity_passed":True}]),             patch("omnivoice.utils.common.fix_random_seed",side_effect=seeds.append):
             result=approved.synthesize_approved(model,self.ref,"reference","Olá","pt",.88,self.root)
         self.assertEqual(result["status"],"APPROVED")
         self.assertEqual(seeds,[7319,7420])

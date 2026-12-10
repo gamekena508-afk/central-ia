@@ -149,13 +149,13 @@ class SeedMap:
         return [(first,"explore_guided"),(second,"top1" if unique_good else "calibrating"),
                 (third,"top2" if len(unique_good)>1 else "explore_guided"),(fourth,"explore_guided")]
 
-    def record(self, *, seed, role, text, score, approved, reason, steps, generation_ms, biometric_ms):
+    def record(self, *, seed, role, text, score, approved, reason, steps, generation_ms, biometric_ms, quality=None):
         self.root.mkdir(parents=True, exist_ok=True)
         entry={"at":datetime.now(timezone.utc).isoformat(),"voice_id":self.voice_id,
                "reference_sha256":self.reference_hash,"config":self.config,"language":self.language,
                "tag":self.tag,"text_sha256":hashlib.sha256(text.encode()).hexdigest(),
-               "seed":int(seed),"role":role,"steps":steps,"similarity_ecapa":float(score) if score is not None else None,
-               "threshold":threshold_for(self.voice_id),"approved":bool(approved),"reason":reason,
+               "seed":int(seed),"role":role,"steps":steps,"similarity_ecapa":float(score) if score is not None and quality is None else None,
+               "quality":quality,"threshold":quality.get("threshold") if quality is not None else threshold_for(self.voice_id),"approved":bool(approved),"reason":reason,
                "generation_ms":round(generation_ms,2),"biometric_ms":round(biometric_ms,2)}
         with WRITE_LOCK:
             # Keep a recoverable snapshot of the previous event log per day.
@@ -179,9 +179,9 @@ class SeedMap:
                 distinct = {r["text_sha256"]:r for r in values}
                 values = list(distinct.values())
                 n, passed = len(values), sum(bool(v["approved"]) for v in values)
-                mean = sum(float(v["similarity_ecapa"]) for v in values
-                           if v.get("similarity_ecapa") is not None) / max(1,sum(
-                           v.get("similarity_ecapa") is not None for v in values))
+                vals=[v["quality"]["score"] if v.get("quality") else v.get("similarity_ecapa") for v in values]
+                vals=[float(s) for s in vals if s is not None]
+                mean=sum(vals)/max(1,len(vals))
                 record = dict(seed=candidate, evaluations=n, approved=passed,
                               approval_rate=passed/max(1,n), similarity_mean=mean,
                               state="BLOCKED" if n>=BLOCK_MIN and passed/n<BLOCK_RATE else

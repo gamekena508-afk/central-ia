@@ -4,24 +4,20 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 from scipy import signal
-from contextual_voice_router import THRESHOLD,ROOT
-from seed_intelligence import SimilarityGate
+from contextual_voice_router import ROOT
+from voice_quality_v03 import mode_for, evaluate as acoustic_evaluate, observe as acoustic_observe
 from fusion_codebooks import resolve_pair,compose_prompt
-gate=SimilarityGate()
 _prompts={}
 def executor(model,reference,transcript,speed):
  import torch
  from omnivoice.utils.common import fix_random_seed
  ref=Path(reference)
- a,b=resolve_pair(ROOT,"celia-blondie")
- if a.resolve()!=ref.resolve():raise ValueError("unexpected official reference")
- bt=(ROOT/"lab/replicando-fusao-omnivoice/referencia-blondie.txt").read_text(encoding="utf8").strip()
+ a=ref  # 09/12/2026: referência oficial = V1 (config/voz-oficial-celia.json); sem fusão blondie (legado)
  def prompt(g):
-  key=(id(model),g,hashlib.sha256(a.read_bytes()).hexdigest(),hashlib.sha256(b.read_bytes()).hexdigest())
+  key=(id(model),hashlib.sha256(a.read_bytes()).hexdigest())
   if key not in _prompts:
    with torch.inference_mode():
-    pa=model.create_voice_clone_prompt(str(a),transcript)
-    _prompts[key]=pa if g=="A" else compose_prompt(model,pa,model.create_voice_clone_prompt(str(b),bt),.875 if g=="D" else .75)
+    _prompts[key]=model.create_voice_clone_prompt(str(a),transcript)
   return _prompts[key]
  def generate(action,text,deadline,target):
   t=time.monotonic();fail=[];m={"eligible":False,"failures":fail,"score":0.,"float_score":0.}
@@ -42,8 +38,10 @@ def executor(model,reference,transcript,speed):
   if m["sub20"]>=10:fail.append("sub20")
   if abs(m["dc"])>=.02:fail.append("DC")
   if m["clipping"]>=.002:fail.append("clipping")
-  m["float_score"]=float(gate.evaluate(ref,x,24000));m["score"]=float(gate.evaluate(ref,w,sr))
-  if not np.isfinite([m["float_score"],m["score"]]).all() or min(m["score"],m["float_score"])<THRESHOLD:fail.append("ECAPA")
+  mode_for("celia-oficial-v1-shorts")
+  m["quality"]=acoustic_evaluate(w,sr)
+  acoustic_observe(ROOT/"data",m["quality"],mode="experimental",route="celia-v4.1")
+  if m["quality"]["decision"]!="approve" or not m["quality"]["integrity_passed"]:fail.append("acoustic_v03")
   # Fail closed if ASR is unavailable. No extra inference after deadline.
   if time.monotonic()<deadline:
    sys.path.insert(0,str(ROOT/"lab/replicando-fusao-omnivoice"))

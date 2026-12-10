@@ -22,3 +22,7 @@
 *.local
 __pycache__/
 *.pyc
+
+# Private acoustic V03 artifacts
+/config/voice-quality-v03.model.json
+/config/voice-quality-v03.policy.json
