@@ -146,8 +146,12 @@ class SeedMap:
         if third is None: third=novel()
         used.add(third)
         fourth=novel()
-        return [(first,"explore_guided"),(second,"top1" if unique_good else "calibrating"),
+        legacy = [(first,"explore_guided"),(second,"top1" if unique_good else "calibrating"),
                 (third,"top2" if len(unique_good)>1 else "explore_guided"),(fourth,"explore_guided")]
+        if self.voice_id == "celia-oficial-v1-shorts" and "-10steps-" in self.config and os.getenv("CELIA_SEED_RANKER_V044","0") == "1":
+            from seed_ranking_v044 import reorder
+            return reorder(legacy, rows, text, key)
+        return legacy
 
     def record(self, *, seed, role, text, score, approved, reason, steps, generation_ms, biometric_ms, quality=None):
         self.root.mkdir(parents=True, exist_ok=True)
@@ -157,6 +161,8 @@ class SeedMap:
                "seed":int(seed),"role":role,"steps":steps,"similarity_ecapa":float(score) if score is not None and quality is None else None,
                "quality":quality,"threshold":quality.get("threshold") if quality is not None else threshold_for(self.voice_id),"approved":bool(approved),"reason":reason,
                "generation_ms":round(generation_ms,2),"biometric_ms":round(biometric_ms,2)}
+        from seed_ranking_v044 import features
+        entry["text_features"] = features(text)
         with WRITE_LOCK:
             # Keep a recoverable snapshot of the previous event log per day.
             if self.log.is_file():

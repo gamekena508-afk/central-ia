@@ -87,8 +87,10 @@ async function loadEngines(){
   catch(e){toast(e.message,true);}
 }
 function engineBadge(e){
-  const on=e.state==="Ligado",busy=e.state==="Iniciando",conflict=e.state==="Conflito de porta";
-  return '<div class="state-label"><span class="status-dot '+(on?"":conflict?"error":"off")+'"></span>'+esc(e.state)+(e.owner==="externo"?" • serviço externo":"")+'</div>';
+  const phase=e.id==="omni"?e.health?.worker_state:null;
+  const labels={STOPPED:"Desligado",LOADING:"Carregando modelo",WARMING:"Aquecendo voz",READY:"Pronto",BUSY:"Sintetizando",ERROR:"Erro no aquecimento"};
+  const on=phase?["READY","BUSY"].includes(phase):e.state==="Ligado",conflict=phase==="ERROR"||e.state==="Conflito de porta";
+  return '<div class="state-label"><span class="status-dot '+(on?"":conflict?"error":"off")+'"></span>'+esc(labels[phase]||e.state)+(e.owner==="externo"?" • serviço externo":"")+'</div>';
 }
 function renderEngines(){
   $$("[data-engine-type]").forEach(e=>e.classList.toggle("active",e.dataset.engineType===state.engineType));

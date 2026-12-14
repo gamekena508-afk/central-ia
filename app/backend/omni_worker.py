@@ -1,4 +1,5 @@
 """Synthesis with the installed OmniVoice runtime and the production voice catalog."""
+import asyncio
 import os
 import sys
 import threading
@@ -15,10 +16,12 @@ sys.path.insert(0, str(CELIA / "src"))
 from production_profiles import reference
 from catalogar_vozes_sql import record
 from approved_omnivoice import synthesize_approved
+from omni_lifecycle import OmniLifecycle
 
 app = FastAPI(docs_url=None, redoc_url=None)
 lock = threading.Lock()
-model = None
+lifecycle = OmniLifecycle()
+_startup_task = None
 # SimilarityGate is owned and cached by approved_omnivoice.
 
 
@@ -40,10 +43,47 @@ class Speech(BaseModel):
     generation_mode: str = Field(default="video", max_length=16)
 
 
+def _load_resident_model():
+    import torch
+    from omnivoice import OmniVoice
+    return OmniVoice.from_pretrained(os.environ["CENTRAL_OMNI_MODEL"], device_map="cuda:0", dtype=torch.float16)
+
+
+def _silent_warmup(model):
+    from celia.tts.production_voice import MODEL_PATH
+    if Path(MODEL_PATH).resolve() != Path(os.environ["CENTRAL_OMNI_MODEL"]).resolve():
+        raise ValueError("official_model_mismatch")
+    wav, transcript, speed = reference("celia", "pt")
+    # Preserve the previous startup budget of at most two rounds.
+    total_attempts = 0
+    for _ in range(2):
+        result = synthesize_approved(model, Path(wav), transcript,
+            "Estou pronta para conversar e acompanhar tudo com calma.", "pt", speed,
+            DATA, "neutral", voice_id="celia-oficial-v1-shorts", generation_mode="live",
+            warmup_only=True)
+        total_attempts += int(result.get("attempts", 0))
+        if result.get("status") == "WARMED":
+            break
+    return {**result, "attempts":total_attempts}
+
+
+@app.on_event("startup")
+async def startup():
+    global _startup_task
+    _startup_task = asyncio.create_task(asyncio.to_thread(lifecycle.initialize, _load_resident_model, _silent_warmup))
+
+
+@app.on_event("shutdown")
+async def shutdown():
+    if _startup_task is not None:
+        await _startup_task
+    lifecycle.stop()
+
+
 @app.get("/health")
 def health():
     from voice_quality_v03 import mode_for, VERSION
-    return {"status": "ok", "engine": "omnivoice", "engine_loaded": model is not None, "voice_v4_available": True,"celia_quality_mode":mode_for("celia-oficial-v1-shorts"),"celia_quality_version":VERSION}
+    return {"status": "ok", "engine": "omnivoice", **lifecycle.snapshot(), "voice_v4_available": True,"celia_quality_mode":mode_for("celia-oficial-v1-shorts"),"celia_quality_version":VERSION}
 
 
 
@@ -53,8 +93,15 @@ def speech(job: Speech, x_worker_key: str = Header(default="")):
     import secrets
     if not secrets.compare_digest(x_worker_key, os.environ["CENTRAL_WORKER_KEY"]):
         raise HTTPException(403)
+    if not lifecycle.snapshot()["ready"]:
+        raise HTTPException(503, "OmniVoice ainda não está aquecido ou falhou na inicialização.")
+    worker_started = time.perf_counter()
     if not lock.acquire(timeout=150):
         raise HTTPException(409, "OmniVoice ocupado. Aguarde a geração atual.")
+    acquired = time.perf_counter()
+    if not lifecycle.begin_job():
+        lock.release()
+        raise HTTPException(503, "OmniVoice indisponível.")
     try:
         import numpy as np
         import soundfile as sf
@@ -62,12 +109,10 @@ def speech(job: Speech, x_worker_key: str = Header(default="")):
         from omnivoice import OmniVoice
         from omnivoice.utils.common import fix_random_seed
 
-        global model
+        model = lifecycle.model
         wav, transcript, speed = reference(job.channel, job.language)
         if not job.text.strip() or not transcript:
             raise ValueError("Texto vazio.")
-        if model is None:
-            model = OmniVoice.from_pretrained(os.environ["CENTRAL_OMNI_MODEL"], device_map="cuda:0", dtype=torch.float16)
         if job.channel in {"celia", "celia-serie"}:
             from celia.tts.production_voice import MODEL_PATH
             if Path(MODEL_PATH).resolve() != Path(os.environ["CENTRAL_OMNI_MODEL"]).resolve():
@@ -98,14 +143,23 @@ def speech(job: Speech, x_worker_key: str = Header(default="")):
             wav = a
         voice_id = ("celia-oficial-v1-shorts" if job.channel in {"celia", "celia-serie"}
                     else job.channel + "-" + job.language)
+        prepared = time.perf_counter()
         result = synthesize_approved(model, Path(wav), transcript, job.text.strip(),
                                      job.language, job.speed or speed, DATA, job.emotion,
                                      voice_id=voice_id, fusion=fusion, generation_mode=job.generation_mode)
         if result["status"] == "APPROVED" and job.channel in {"mapfall", "synthetic-frontier", "loreomaly"}:
             record("central-ia", job.channel, job.language, Path(result["path"]),
                    "OmniVoice / ECAPA aprovado")
+        if job.channel in {"celia", "celia-serie"}:
+            result.setdefault("timing_v042", {}).update({
+                "worker_queue_ms": round((acquired-worker_started)*1000,3),
+                "worker_prepare_ms": round((prepared-acquired)*1000,3),
+                "worker_total_ms": round((time.perf_counter()-worker_started)*1000,3),
+                "worker_load_count": lifecycle.snapshot()["load_count"],
+            })
         return result
     except Exception as error:
         raise HTTPException(400, str(error)) from error
     finally:
+        lifecycle.end_job()
         lock.release()

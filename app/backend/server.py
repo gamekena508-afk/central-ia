@@ -312,9 +312,12 @@ def synthesize(body):
         if status["owner"] != "central":
             raise ValueError("A porta do OmniVoice está ocupada por um serviço externo.")
     for attempt in range(90):
-        if status["state"] == "Ligado":
+        health = status.get("health") or {}
+        if health.get("worker_state") == "ERROR":
+            raise ValueError("OmniVoice falhou no aquecimento; consulte o estado do motor.")
+        if status["state"] == "Ligado" and (not health.get("lifecycle_version") or health.get("ready") is True):
             break
-        if status["state"] != "Iniciando":
+        if status["state"] not in {"Iniciando", "Ligado"}:
             raise ValueError("O OmniVoice parou. Consulte o log em Configurações.")
         time.sleep(1)
         status = MANAGER.status("omni")
