@@ -1,3 +1,7 @@
+## Reverb-TTS INT8 — Native V03.1 (15/12/2026)
+
+Novo motor de conversação local da Célia: worker residente em GPU, condicionamento vocal em cache, uma síntese por frase e nenhuma avaliação acústica no caminho crítico. As filas existentes e o OmniVoice para outros perfis foram preservados. Benchmark sequencial: 100/100 WAVs válidos, mediana HTTP 0,545 s, P95 0,613 s, pico CUDA alocado 1.451 MiB. Isso não é homologação auditiva nem comparação ponta a ponta sob carga equivalente. Pesos CC BY-NC 4.0: avaliação não comercial. [Documentação técnica](REVERB-NATIVE.md).
+
 # Central IA
 
 ## Guia rápido para operar voz, similaridade e seeds

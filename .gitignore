@@ -26,3 +26,6 @@ __pycache__/
 # Private acoustic V03 artifacts
 /config/voice-quality-v03.model.json
 /config/voice-quality-v03.policy.json
+
+# Local backups contain private voice assets and evaluations.
+/backups/
